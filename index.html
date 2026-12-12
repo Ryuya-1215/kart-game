@@ -1043,7 +1043,7 @@ const QUALITY = (() => { try { return localStorage.getItem('cbk_quality') || 'hi
 const HQ = QUALITY !== 'low';
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('test') });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, HQ ? 1.75 : 1));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, HQ ? 1.5 : 1));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -1463,23 +1463,6 @@ function buildBayScenery() {
 
 // ---- 車のモデル（オリジナルデザイン。実在のブランド・ロゴは使わない） ----
 // キー: [z(前が−), 半幅, 下端y, 上端y]
-const CAR_TYPES = [
-  { name: 'スーパーカー', n: [3.6, 8], taper: 0.18,
-    body: [[-1.98, 0.46, 0.26, 0.36], [-1.86, 0.84, 0.18, 0.52], [-1.45, 0.93, 0.16, 0.68], [-0.9, 0.94, 0.16, 0.7], [-0.3, 0.92, 0.16, 0.69], [0.35, 0.95, 0.16, 0.76], [1.0, 0.99, 0.17, 0.82], [1.6, 0.97, 0.2, 0.8], [1.92, 0.88, 0.26, 0.74], [2.0, 0.72, 0.32, 0.66]],
-    cockpit: { z: 0.1, ws: -0.62, top: 0.7, len: 1.3 },
-    wh: { fz: -1.24, rz: 1.27, fr: 0.32, rr: 0.34, fw: 0.27, rw: 0.33 },
-    wing: { z: 1.74, y: 1.04, w: 1.75 }, lights: { fz: -1.7, fy: 0.52, fx: 0.62, rz: 1.97, ry: 0.64, rx: 0.52 }, hoodVents: true, sideIntake: true },
-  { name: 'GTクーペ', n: [3.2, 8], taper: 0.14,
-    body: [[-2.02, 0.5, 0.26, 0.44], [-1.88, 0.86, 0.18, 0.62], [-1.4, 0.93, 0.16, 0.74], [-0.7, 0.94, 0.16, 0.75], [0.0, 0.93, 0.16, 0.74], [0.7, 0.96, 0.16, 0.77], [1.4, 0.95, 0.18, 0.8], [1.85, 0.88, 0.24, 0.78], [2.04, 0.72, 0.3, 0.7]],
-    cockpit: { z: 0.45, ws: -0.12, top: 0.75, len: 1.3 },
-    wh: { fz: -1.32, rz: 1.3, fr: 0.33, rr: 0.34, fw: 0.27, rw: 0.31 },
-    ducktail: { z: 1.98, y: 0.8, w: 1.4 }, lights: { fz: -1.82, fy: 0.59, fx: 0.62, rz: 2.02, ry: 0.66, rx: 0.5 }, hoodVents: false, sideIntake: false },
-  { name: 'ロードスター', n: [3.0, 7], taper: 0.12,
-    body: [[-1.88, 0.55, 0.26, 0.5], [-1.75, 0.88, 0.18, 0.68], [-1.2, 0.93, 0.16, 0.8], [-0.5, 0.94, 0.16, 0.84], [0.3, 0.94, 0.16, 0.86], [1.0, 0.95, 0.17, 0.88], [1.55, 0.91, 0.2, 0.88], [1.8, 0.8, 0.26, 0.84]],
-    cockpit: { z: 0.2, ws: -0.45, top: 0.86, len: 1.3 },
-    wh: { fz: -1.2, rz: 1.18, fr: 0.32, rr: 0.32, fw: 0.26, rw: 0.27 },
-    roofSpoiler: { z: 1.62, y: 0.93, w: 1.45 }, lights: { fz: -1.7, fy: 0.64, fx: 0.6, rz: 1.82, ry: 0.74, rx: 0.58 }, hoodVents: false, sideIntake: false },
-];
 const crS = (p0, p1, p2, p3, t) => 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
 function sampleKeys(keys, t) {
   const K = keys.length, x = clamp(t, 0, 1) * (K - 1), k = Math.min(K - 2, Math.floor(x)), f = x - k;
@@ -1538,142 +1521,6 @@ function numberTex(num) {
   g.fillStyle = '#ffffff'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
   g.fillStyle = '#111'; g.font = 'italic 900 70px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(num), 62, 68);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function buildKartMesh(color, num, typeIdx) {
-  const T = CAR_TYPES[typeIdx % CAR_TYPES.length];
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const base = new THREE.Color(color);
-  const Mat = HQ ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
-  const paint = new Mat(Object.assign({ color, metalness: 0.55, roughness: 0.3 }, HQ ? { clearcoat: 1, clearcoatRoughness: 0.06 } : {}));
-  const glass = new Mat(Object.assign({ color: '#0d1a26', metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.82 }, HQ ? { clearcoat: 1 } : {}));
-  const dark = new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.7, metalness: 0.2 });
-  const carbon = new THREE.MeshStandardMaterial({ color: '#202328', roughness: 0.35, metalness: 0.5 });
-  const tireM = new THREE.MeshStandardMaterial({ color: '#111113', roughness: 0.9 });
-  const rimM = new THREE.MeshStandardMaterial({ color: '#c9cdd3', metalness: 0.95, roughness: 0.22 });
-  const chrome = new THREE.MeshStandardMaterial({ color: '#eef1f4', metalness: 1, roughness: 0.12 });
-  const headM = carLightMats().head, tailM = carLightMats().tail;
-  const calM = new THREE.MeshStandardMaterial({ color: typeIdx % 2 ? '#ffc400' : '#e53935', roughness: 0.4 });
-  const numM = new THREE.MeshStandardMaterial({ map: numberTex(num), transparent: true, roughness: 0.4 });
-  for (const m of [glass]) m.userData.op0 = m.opacity;
-  const add = (geo, m, x, y, z, rx, ry, rz, parent, shadow) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); (parent || body).add(o); if (shadow !== false) o.castShadow = HQ; return o; };
-  const key = 'car' + typeIdx;
-  // ボディ・キャビン（ガラス）・屋根
-  add(cachedGeo(key + 'body', () => loftGeo(T.body, T.n[0], T.n[1], T.taper, 44, 36)), paint);
-  // コックピット（オープンカー）：開口部・風防・ロールバー・シート
-  const CP = T.cockpit, top = CP.top;
-  add(cachedGeo('tub', () => { const g = new THREE.CapsuleGeometry(0.42, 0.5, 6, 18); g.rotateX(Math.PI / 2); g.scale(1.22, 0.22, 1.05); return g; }), dark, 0, top - 0.035, CP.z, 0, 0, 0, body, false);
-  const ws = add(cachedGeo('ws', () => { const g = new THREE.CylinderGeometry(1.0, 1.0, 0.34, 24, 1, true, -0.62, 1.24); g.rotateY(Math.PI); g.translate(0, 0, 1.0); return g; }), glass, 0, top + 0.15, CP.ws - 0.04, -0.55, 0, 0, body, false);
-  ws.material.side = THREE.DoubleSide;
-  add(cachedGeo('wsframe', () => new THREE.TorusGeometry(1.0, 0.018, 6, 24, 1.24).rotateX(Math.PI / 2).rotateY(Math.PI / 2 + 0.62 + Math.PI)), chrome, 0, top + 0.31, CP.ws - 0.04 + 1.0 * 0 , 0, 0, 0, body, false).visible = false;
-  add(cachedGeo('fair', () => { const g = new THREE.CapsuleGeometry(0.17, 0.55, 6, 12); g.rotateX(Math.PI / 2); g.scale(1, 1.15, 1); return g; }), paint, 0, top + 0.04, CP.z + 0.75);
-  add(cachedGeo('hoop', () => new THREE.TorusGeometry(0.27, 0.035, 8, 18, Math.PI)), chrome, 0, top - 0.02, CP.z + 0.45);
-  add(cachedGeo('seat', () => new THREE.BoxGeometry(0.5, 0.55, 0.12)), dark, 0, top + 0.02, CP.z + 0.38, -0.2, 0, 0, body, false);
-  // ハンドル
-  const swG = new THREE.Group(); swG.position.set(0, top + 0.06, CP.z - 0.36); swG.rotation.x = -1.0; body.add(swG);
-  const swheel = new THREE.Group(); swG.add(swheel);
-  swheel.add(new THREE.Mesh(cachedGeo('sw', () => new THREE.TorusGeometry(0.16, 0.025, 8, 22)), dark));
-  for (const a of [0, 2.1, 4.2]) { const sp = new THREE.Mesh(cachedGeo('swsp', () => new THREE.BoxGeometry(0.025, 0.16, 0.02)), carbon); sp.position.set(Math.sin(a) * 0.08, Math.cos(a) * 0.08, 0); sp.rotation.z = -a; swheel.add(sp); }
-  // ドライバー（ヘルメットとレーシングスーツのオリジナル）
-  const suitM = new THREE.MeshStandardMaterial({ color: base.clone().lerp(new THREE.Color('#ffffff'), 0.12), roughness: 0.65 });
-  const helmM = new THREE.MeshStandardMaterial({ color: '#f7f7f7', metalness: 0.3, roughness: 0.25 });
-  const drv = new THREE.Group(); drv.position.set(0, top - 0.24, CP.z + 0.16); body.add(drv); drv.scale.setScalar(1.2);
-  const torso = new THREE.Mesh(cachedGeo('torso', () => new THREE.CapsuleGeometry(0.2, 0.3, 6, 14)), suitM); torso.position.set(0, 0.36, 0.02); torso.rotation.x = -0.22; torso.scale.set(1.15, 1, 0.9); drv.add(torso);
-  const collar = new THREE.Mesh(cachedGeo('collar', () => new THREE.CylinderGeometry(0.1, 0.13, 0.08, 12)), dark); collar.position.set(0, 0.63, 0.06); drv.add(collar);
-  const head = new THREE.Group(); head.position.set(0, 0.84, 0.06); drv.add(head);
-  const helm = new THREE.Mesh(cachedGeo('helm', () => new THREE.SphereGeometry(0.2, 20, 16)), helmM); helm.scale.set(1, 1.04, 1.12); helm.castShadow = HQ; head.add(helm);
-  const stripe = new THREE.Mesh(cachedGeo('hstripe', () => new THREE.TorusGeometry(0.19, 0.035, 6, 24, Math.PI)), paint); stripe.rotation.set(0, Math.PI / 2, 0); stripe.position.y = 0.01; head.add(stripe);
-  const visor = new THREE.Mesh(cachedGeo('visor', () => new THREE.SphereGeometry(0.205, 16, 10, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.36, Math.PI * 0.24)), new THREE.MeshStandardMaterial({ color: typeIdx % 2 ? '#2a1d05' : '#0e1622', metalness: 0.9, roughness: 0.05 })); visor.scale.set(1, 1.04, 1.12); visor.rotation.y = Math.PI; head.add(visor);
-  const hsp = new THREE.Mesh(cachedGeo('hsp', () => new THREE.BoxGeometry(0.2, 0.03, 0.08)), dark); hsp.position.set(0, 0.12, 0.2); hsp.rotation.x = 0.3; head.add(hsp);
-  const armG = cachedGeo('arm', () => new THREE.CapsuleGeometry(0.06, 0.26, 4, 8));
-  for (const sx of [-1, 1]) {
-    const sh = new THREE.Vector3(sx * 0.22, 0.52, 0.0), hand = new THREE.Vector3(sx * 0.14, 0.32, -0.5);
-    const arm = new THREE.Mesh(armG, suitM); arm.position.copy(sh).add(hand).multiplyScalar(0.5);
-    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hand.clone().sub(sh).normalize()); drv.add(arm);
-    const glove = new THREE.Mesh(cachedGeo('glove', () => new THREE.SphereGeometry(0.065, 10, 8)), dark); glove.position.copy(hand); drv.add(glove);
-  }
-  // サイドスカート・前の開口部・ディフューザー・マフラー
-  const zf = T.body[0][0], zr = T.body[T.body.length - 1][0];
-  for (const sx of [-1, 1]) {
-    add(cachedGeo(key + 'skirt', () => new THREE.BoxGeometry(0.08, 0.09, (T.wh.rz - T.wh.fz) - 0.85)), carbon, sx * (widthAt(T.body, 0) - 0.005), 0.2, (T.wh.rz + T.wh.fz) / 2);
-    // 側面のゼッケン
-    add(cachedGeo('num', () => new THREE.PlaneGeometry(0.5, 0.5)), numM, sx * (widthAt(T.body, 0.05) + 0.012), 0.5, 0.05, 0, sx * Math.PI / 2, 0, body, false);
-  }
-  add(cachedGeo(key + 'intake', () => new THREE.BoxGeometry(1.15, 0.14, 0.12)), dark, 0, 0.31, zf + 0.12);
-  add(cachedGeo(key + 'diff', () => new THREE.BoxGeometry(1.35, 0.13, 0.35)), carbon, 0, 0.25, zr - 0.15);
-  for (const x of [-0.32, 0.32]) add(cachedGeo('exh', () => new THREE.CylinderGeometry(0.065, 0.065, 0.18, 14).rotateX(Math.PI / 2)), chrome, x, 0.3, zr + 0.02);
-  // ライト
-  const L = T.lights;
-  for (const sx of [-1, 1]) {
-    const hl = add(cachedGeo('head', () => new THREE.SphereGeometry(0.16, 14, 8)), headM, sx * L.fx, L.fy, L.fz, 0, 0, 0, body, false); hl.scale.set(1.25, 0.26, 0.7); hl.rotation.y = sx * 0.3;
-    add(cachedGeo('tail', () => new THREE.BoxGeometry(0.44, 0.065, 0.06)), tailM, sx * L.rx, L.ry, L.rz, 0, 0, 0, body, false);
-  }
-  { const beam = new THREE.Mesh(cachedGeo('beam', () => new THREE.PlaneGeometry(7, 16).rotateX(-Math.PI / 2)), carLightMats().beam); beam.position.set(0, 0.06, L.fz - 8.5); beam.renderOrder = 2; g.add(beam); }
-  if (typeIdx % 3 === 1) add(cachedGeo('tailbar', () => new THREE.BoxGeometry(0.6, 0.04, 0.05)), tailM, 0, L.ry, L.rz + 0.01, 0, 0, 0, body, false);
-  // ミラー
-  for (const sx of [-1, 1]) { add(cachedGeo('mirror', () => new THREE.BoxGeometry(0.15, 0.09, 0.07)), paint, sx * (widthAt(T.body, CP.ws) - 0.06), top + 0.1, CP.ws + 0.1); }
-  // 車種ごとの装備
-  if (T.wing) {
-    for (const x of [-0.5, 0.5]) add(cachedGeo('pylon', () => new THREE.BoxGeometry(0.06, 0.32, 0.16)), carbon, x, T.wing.y - 0.18, T.wing.z);
-    add(cachedGeo(key + 'wing', () => sideProfile([[-0.22, 0], [-0.18, 0.05], [0.2, 0.07], [0.24, 0.02]], T.wing.w, 0.015)), carbon, 0, T.wing.y, T.wing.z);
-    for (const sx of [-1, 1]) add(cachedGeo('endplate', () => new THREE.BoxGeometry(0.03, 0.2, 0.5)), carbon, sx * T.wing.w / 2, T.wing.y, T.wing.z);
-  }
-  if (T.ducktail) add(cachedGeo(key + 'duck', () => sideProfile([[-0.1, 0], [0.12, 0.06], [0.14, 0.02]], T.ducktail.w, 0.01)), paint, 0, T.ducktail.y - 0.02, T.ducktail.z - 0.12);
-  if (T.roofSpoiler) add(cachedGeo(key + 'rsp', () => sideProfile([[-0.25, 0], [0.2, 0.02], [0.22, -0.04]], T.roofSpoiler.w, 0.012)), carbon, 0, T.roofSpoiler.y, T.roofSpoiler.z);
-  if (T.hoodVents) for (const x of [-0.28, 0.28]) add(cachedGeo('vent', () => new THREE.BoxGeometry(0.3, 0.02, 0.36)), dark, x, 0.69, -1.12, 0.12, 0, 0, body, false);
-  if (T.sideIntake) for (const sx of [-1, 1]) { const si = add(cachedGeo('sint', () => new THREE.SphereGeometry(0.2, 12, 8)), dark, sx * (widthAt(T.body, 0.55) - 0.02), 0.5, 0.55, 0, 0, 0, body, false); si.scale.set(0.35, 0.7, 1.6); }
-  // タイヤ・ホイール・ブレーキ
-  const wheels = [], steerPivots = [];
-  const makeWheel = (sx, z, r, w, front) => {
-    const bw = widthAt(T.body, z);
-    const arch = add(cachedGeo('arch' + r, () => new THREE.CylinderGeometry(r + 0.075, r + 0.075, 0.03, 26).rotateZ(Math.PI / 2)), dark, sx * (bw + 0.004), r, z, 0, 0, 0, body, false);
-    const pivot = new THREE.Group(); pivot.position.set(sx * (bw + 0.035 - w / 2), r, z); body.add(pivot);
-    const spin = new THREE.Group(); pivot.add(spin);
-    const tire = new THREE.Mesh(tireGeo(r, w), tireM); tire.castShadow = HQ; spin.add(tire);
-    const rimFace = new THREE.Mesh(cachedGeo('rim' + r, () => new THREE.CylinderGeometry(r * 0.7, r * 0.7, 0.03, 26).rotateZ(Math.PI / 2)), dark); rimFace.position.x = sx * (w / 2 - 0.06); spin.add(rimFace);
-    for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(cachedGeo('spoke' + r, () => new THREE.BoxGeometry(0.035, r * 1.32, 0.075)), rimM); sp.position.x = sx * (w / 2 - 0.035); sp.rotation.x = i / 6 * Math.PI; spin.add(sp); }
-    const lip = new THREE.Mesh(cachedGeo('lip' + r, () => new THREE.TorusGeometry(r * 0.7, 0.025, 6, 28).rotateY(Math.PI / 2)), rimM); lip.position.x = sx * (w / 2 - 0.03); spin.add(lip);
-    const cap = new THREE.Mesh(cachedGeo('cap', () => new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10).rotateZ(Math.PI / 2)), chrome); cap.position.x = sx * (w / 2 - 0.02); spin.add(cap);
-    const cal = new THREE.Mesh(cachedGeo('cal' + r, () => new THREE.BoxGeometry(0.05, r * 0.45, r * 0.5)), calM); cal.position.set(sx * (w / 2 - 0.1), r * 0.28, -r * 0.2); pivot.add(cal);
-    wheels.push(spin); if (front) steerPivots.push(pivot);
-  };
-  for (const sx of [-1, 1]) { makeWheel(sx, T.wh.fz, T.wh.fr, T.wh.fw, true); makeWheel(sx, T.wh.rz, T.wh.rr, T.wh.rw, false); }
-  const mats = [];
-  body.traverse(o => { if (o.material && !mats.includes(o.material)) mats.push(o.material); });
-  // 影（軽量モード用の丸い影）
-  const shadow = new THREE.Mesh(cachedGeo('shadow', () => new THREE.PlaneGeometry(2.9, 4.8).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }));
-  shadow.position.y = 0.04; g.add(shadow);
-  // グライダー
-  const glider = new THREE.Group();
-  const wingM = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.3 });
-  const gw = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.08, 1.5), wingM); gw.position.y = 2.15; gw.rotation.x = 0.1; glider.add(gw);
-  for (const x of [-0.6, 0.6]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3), dark); r.position.set(x, 1.85, 0.4); glider.add(r); }
-  glider.visible = false; body.add(glider);
-  // エフェクト
-  const sparkM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
-  const sparks = [];
-  for (const sx of [1, -1]) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), sparkM); s.position.set(sx * 0.9, 0.18, T.wh.rz + 0.3); s.visible = false; body.add(s); sparks.push(s); }
-  const flameM = new THREE.MeshBasicMaterial({ color: '#ff9800', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-  const flame = new THREE.Group();
-  for (const x of [-0.32, 0.32]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.1, 10), flameM); f.rotation.x = Math.PI / 2; f.position.set(x, 0.3, zr + 0.65); flame.add(f); }
-  flame.visible = false; body.add(flame);
-  const shield = new THREE.Mesh(new THREE.SphereGeometry(2.7, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-  shield.scale.set(0.85, 0.6, 1); shield.position.y = 0.7; shield.visible = false; g.add(shield);
-  const rocket = new THREE.Group();
-  const rc = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.4, 20), new THREE.MeshStandardMaterial({ color: '#cfd8dc', metalness: 0.8, roughness: 0.2 })); rc.rotation.x = -Math.PI / 2; rc.position.set(0, 0.6, zf - 1.1); rocket.add(rc);
-  const rf = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3, 12), flameM); rf.rotation.x = Math.PI / 2; rf.position.set(0, 0.5, zr + 1.5); rocket.add(rf);
-  rocket.visible = false; body.add(rocket);
-  const arm = new THREE.Group();
-  const armM = new THREE.MeshStandardMaterial({ color: '#ffca28', metalness: 0.7, roughness: 0.25 });
-  const ab = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 1.6), armM); ab.position.set(0, 0.8, zf - 0.7); arm.add(ab);
-  const jawA = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.2, 0.9), armM); jawA.position.set(0, 1.1, zf - 1.7); arm.add(jawA);
-  const jawB = jawA.clone(); jawB.position.y = 0.5; arm.add(jawB);
-  arm.visible = false; body.add(arm);
-  const trail = new THREE.Group(); trail.position.set(0, 0.55, zr + 0.8); body.add(trail);
-  const orbit = new THREE.Group(); orbit.position.y = 0.7; g.add(orbit);
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); label.position.y = 2.9; label.scale.set(4, 1, 1); label.visible = false; g.add(label);
-  scene.add(g);
-  return { g, body, drv, head, swheel, wheels, steerPivots, glider, sparks, sparkM, flame, flameM, shield, rocket, arm, jawA, jawB, trail, orbit, label, shadow, mats, trailType: '', orbitKey: '', dispProg: null, dispD: 0, dispH: 0, dispPsi: 0, spinAng: 0, upS: new THREE.Vector3(0, 1, 0) };
 }
 
 function setLabel(m, name, color) {
@@ -1867,9 +1714,9 @@ function renderFrame(dt, now) {
     const sv = (k.local || isSim(k)) ? (k.steerVis || 0) : 0;
     m.steerVisS = (m.steerVisS || 0) + (sv - (m.steerVisS || 0)) * (1 - Math.exp(-dt * 12));
     for (const pv of m.steerPivots) pv.rotation.y = -m.steerVisS * 0.42;
-    m.body.rotation.z = m.steerVisS * 0.035;
-    m.swheel.rotation.z = -m.steerVisS * 1.7; m.drv.rotation.z = -m.steerVisS * 0.12; m.head.rotation.y = -m.steerVisS * 0.3;
-    m.shadow.visible = !HQ && m.dispH < 6; m.shadow.position.y = 0.04 - m.dispH; m.shadow.material.opacity = Math.max(0, 1 - m.dispH / 6);
+    m.body.rotation.z = m.steerVisS * (m.leanK != null ? m.leanK : 0.035);
+    m.swheel.rotation.z = -m.steerVisS * (m.swK || 1.7); m.drv.rotation.z = -m.steerVisS * 0.12; m.head.rotation.y = -m.steerVisS * 0.3;
+    m.shadow.visible = m.dispH < 6; m.shadow.position.y = 0.04 - m.dispH; m.shadow.material.opacity = Math.max(0, 1 - m.dispH / 6) * (HQ ? 0.75 : 1);
     m.glider.visible = !!(fl & FL.glide);
     m.shield.visible = !!(fl & FL.shield);
     if (m.shield.visible) m.shield.material.color.setHSL((now * 0.6) % 1, 1, 0.6);
@@ -2115,7 +1962,7 @@ function applyTOD(id) {
 }
 
 // ---- 画面効果（高画質モードのみ）：HDRで描いて、光のにじみ（ブルーム）→色の仕上げ ----
-const POST = { on: HQ && !Q.has('nopost'), rt: null, bloom: null, quad: null, w: 0, h: 0, set: null };
+const POST = { on: HQ && !Q.has('nopost'), rt: null, bloom: null, quad: null, w: 0, h: 0, set: null, samples: 4, bloomOn: true };
 const GRADE_M = new THREE.ShaderMaterial({
   uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, sat: { value: 1 }, con: { value: 1 }, gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: new THREE.Vector3() }, vig: { value: 0.3 }, time: { value: 0 }, aspect: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -2152,9 +1999,8 @@ function postEnsure() {
   if (POST.rt && POST.w === w && POST.h === h) return;
   POST.w = w; POST.h = h;
   if (!POST.rt) {
-    POST.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
-    POST.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.3, 0.5, 0.9);
-    POST.quad = new FullScreenQuad(GRADE_M);
+    POST.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: POST.samples });
+    if (!POST.bloom) { POST.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.3, 0.5, 0.9); POST.quad = new FullScreenQuad(GRADE_M); }
     if (POST.set) postSettings(POST.set);
   } else POST.rt.setSize(w, h);
   POST.bloom.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
@@ -2182,7 +2028,7 @@ function viewEnd(rt, dt) {
   if (!rt) { renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); return; }
   rt.viewport.set(0, 0, POST.w, POST.h); rt.scissor.set(0, 0, POST.w, POST.h); rt.scissorTest = false;
   const ac = renderer.autoClear;
-  if (POST.bloom.strength > 0.01) POST.bloom.render(renderer, null, rt, dt || 0.016, false);
+  if (POST.bloomOn && POST.bloom.strength > 0.01) POST.bloom.render(renderer, null, rt, dt || 0.016, false);
   renderer.autoClear = ac;
   GRADE_M.uniforms.tDiffuse.value = rt.texture; GRADE_M.uniforms.exposure.value = renderer.toneMappingExposure;
   GRADE_M.uniforms.time.value = (performance.now() / 1000) % 100; GRADE_M.uniforms.aspect.value = innerWidth / innerHeight;
@@ -2244,6 +2090,40 @@ function setCourse(id, tod) {
   applyTOD(tod);
   G.course = id; G.tod = tod;
 }
+
+// ---- 重さの自動調整：カクつくときは解像度→アンチエイリアス→光のにじみ→影の細かさの順に軽くする ----
+const PERF = { scale: 1, acc: 0, frames: 0, slow: 0, fast: 0, wait: 0, fps: 0, level: 0, el: null };
+function basePR() {
+  const n = Math.max(1, G.players.length);
+  return Math.min(window.devicePixelRatio || 1, HQ ? (n >= 3 ? 1 : n === 2 ? 1.2 : 1.5) : 1);
+}
+function applyPR() {
+  const pr = Math.max(0.5, basePR() * PERF.scale);
+  if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); resize(); }
+}
+function perfDegrade() {
+  if (PERF.scale > 0.7) { PERF.scale = Math.max(0.65, PERF.scale - 0.12); applyPR(); return true; }
+  if (POST.on && POST.samples > 0) { POST.samples = 0; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } return true; }
+  if (POST.on && POST.bloomOn) { POST.bloomOn = false; return true; }
+  if (HQ && sun.castShadow && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } return true; }
+  if (PERF.scale > 0.5) { PERF.scale = Math.max(0.5, PERF.scale - 0.1); applyPR(); return true; }
+  return false;
+}
+function perfImprove() {
+  if (PERF.scale < 1) { PERF.scale = Math.min(1, PERF.scale + 0.08); applyPR(); }
+}
+// レース中、1秒ごとに速さを測る
+function perfSample(dt) {
+  PERF.acc += dt; PERF.frames++;
+  if (PERF.acc < 1) return;
+  const fps = PERF.frames / PERF.acc; PERF.fps = fps; PERF.acc = 0; PERF.frames = 0;
+  if (PERF.el) PERF.el.textContent = `${fps.toFixed(0)} fps  解像度${Math.round(PERF.scale * 100)}%${POST.on ? '' : ' 軽量'}${POST.on && !POST.samples ? ' AA切' : ''}${POST.on && !POST.bloomOn ? ' にじみ切' : ''}`;
+  if (PERF.wait > 0) { PERF.wait--; return; }
+  if (fps < 50) { PERF.fast = 0; if (++PERF.slow >= 2) { PERF.slow = 0; if (perfDegrade()) PERF.wait = 2; } }
+  else if (fps > 58.5) { PERF.slow = 0; if (++PERF.fast >= 6) { PERF.fast = 0; perfImprove(); PERF.wait = 2; } }
+  else { PERF.slow = 0; PERF.fast = 0; }
+}
+if (Q.has('fps')) { PERF.el = document.createElement('div'); Object.assign(PERF.el.style, { position: 'fixed', right: '6px', bottom: '6px', zIndex: 99, font: '700 12px sans-serif', color: '#fff', background: 'rgba(0,0,0,.55)', padding: '3px 6px', borderRadius: '6px', pointerEvents: 'none' }); document.body.append(PERF.el); }
 // ================= 街コースの景色（建物・高架鉄道と駅・モール・運河・電柱など） =================
 // 看板の文字・駅名・店名はすべて架空・一般名詞。実在の店や会社のロゴは使わない。
 const CITY_TEX = {};
@@ -2526,7 +2406,9 @@ function buildCityScenery() {
   const facM = fac.map((t, i) => glow(new THREE.MeshStandardMaterial({ map: t.map, roughnessMap: t.roughnessMap, emissiveMap: t.emissiveMap, emissive: '#ffffff', emissiveIntensity: 1.5, roughness: 1, metalness: i === 0 || i === 3 ? 0.25 : 0, envMapIntensity: i === 0 || i === 3 ? 1.4 : 0.8 }), { day: 0.0, evening: 0.3, night: 0.7 }));
   const roofM = new THREE.MeshStandardMaterial({ color: '#77736d', map: grainRep(0.2), roughness: 0.95 });
   applyPBR(roofM, 'concrete', 0, { repeat: [1, 1], color: '#8d8981' });
-  const WB = fac.map(() => GeoBuf()), RB = GeoBuf();
+  const WB = fac.map(() => GeoBuf()), WBF = fac.map(() => GeoBuf()), RB = GeoBuf(), RBF = GeoBuf();
+  const tp = []; for (let i = 0; i < Track.N; i += 24) tp.push([Track.P[i * 3], Track.P[i * 3 + 2]]);
+  const nearTrack = (x, z) => { for (const [a, b] of tp) if ((a - x) ** 2 + (b - z) ** 2 < 95 * 95) return true; return false; };
   const shop = shopTextures();
   const shopM = glow(new THREE.MeshStandardMaterial({ map: shop.map, emissiveMap: shop.emissiveMap, emissive: '#ffffff', emissiveIntensity: 1.3, roughness: 0.5 }), { day: 0.08, evening: 0.6, night: 1 });
   const SB = GeoBuf();
@@ -2536,17 +2418,18 @@ function buildCityScenery() {
   const tileW = FACADE.bayW * 8, tileH = FACADE.floorH * 8;
   const PB = GeoBuf(), AOB = GeoBuf();
   const building = (cx, cz, yaw, w, d, h, style, front) => {
+    const nr = front || nearTrack(cx, cz), WB_ = nr ? WB : WBF, RB_ = nr ? RB : RBF;
     const uo = Math.floor(rand(0, 8)) * FACADE.bayW, vo = Math.floor(rand(0, 8)) * FACADE.floorH;
     const y0 = front ? 4.6 : 0;
     // 高いビルは途中で細くなる（セットバック）
     let topH = h, tw = w, td = d;
     if (h > 38 && Math.random() < 0.55) {
       const h1 = h * rand(0.45, 0.7), k = rand(0.62, 0.8);
-      gbBox(WB[style], RB, cx, cz, yaw, w, d, y0, h1 - y0, uo, vo, tileW, tileH);
+      gbBox(WB_[style], RB_, cx, cz, yaw, w, d, y0, h1 - y0, uo, vo, tileW, tileH);
       const st2 = Math.random() < 0.5 ? style : (style + 1 + Math.floor(rand(0, 4))) % 5;
-      gbBox(WB[st2], RB, cx, cz, yaw, w * k, d * k, h1, h - h1, uo, vo + h1, tileW, tileH);
+      gbBox(WB_[st2], RB_, cx, cz, yaw, w * k, d * k, h1, h - h1, uo, vo + h1, tileW, tileH);
       tw = w * k; td = d * k;
-    } else gbBox(WB[style], RB, cx, cz, yaw, w, d, y0, h - y0, uo, vo, tileW, tileH);
+    } else gbBox(WB_[style], RB_, cx, cz, yaw, w, d, y0, h - y0, uo, vo, tileW, tileH);
     // 屋上のふち（パラペット）
     gbBox(PB, null, cx, cz, yaw, tw + 0.3, td + 0.3, topH, 1.0, 0, 0, 4, 4);
     if (front || Math.hypot(cx - 150, cz + 150) < 520) {
@@ -2562,7 +2445,7 @@ function buildCityScenery() {
     const c = null;
     if (front) {
       // 1階：前面は店、それ以外の面は壁
-      gbBox(WB[style], null, cx, cz, yaw, w - 0.02, d - 0.02, 0, 4.6, uo, 0, tileW, tileH);
+      gbBox(WB_[style], null, cx, cz, yaw, w - 0.02, d - 0.02, 0, 4.6, uo, 0, tileW, tileH);
       const cs = Math.cos(yaw), sn = Math.sin(yaw);
       const P = (lx, lz, y) => new THREE.Vector3(cx + lx * cs + lz * sn, y, cz - lx * sn + lz * cs);
       const nShop = Math.max(1, Math.round(w / 8)), sw = w / nShop;
@@ -2608,6 +2491,8 @@ function buildCityScenery() {
     building(x, z, yaw, w, dep, h, h > 90 ? pick([0, 0, 3]) : Math.floor(rand(0, 5)), false);
   }
   WB.forEach((b, i) => { if (!b.p.length) return; const m = add(gbMesh(b, facM[i], 9)); m.castShadow = HQ; m.receiveShadow = true; });
+  WBF.forEach((b, i) => { if (!b.p.length) return; const m = add(gbMesh(b, facM[i], 9)); m.receiveShadow = true; });
+  { const m = add(gbMesh(RBF, roofM)); m.receiveShadow = true; }
   { const m = add(gbMesh(PB, new THREE.MeshStandardMaterial({ color: '#8e8a84', roughness: 0.9 }))); m.castShadow = HQ; }
   { const m = add(gbMesh(AOB, aoMaterial())); m.renderOrder = 1; }
   { const m = add(gbMesh(RB, roofM)); m.receiveShadow = true; m.castShadow = HQ; }
@@ -2860,6 +2745,279 @@ function buildMall(root, B) {
   const lt = textCanvasTex([['LUMINA MALL', 64, '900 92px sans-serif']], 1024, 128, '#000000', '#ffffff');
   const lm = glow(new THREE.MeshStandardMaterial({ color: '#111', map: lt, emissiveMap: lt, emissive: '#ffd36b', emissiveIntensity: 2, transparent: true, alphaMap: lt }), { day: 0.4, evening: 1, night: 1.4 });
   for (const sd of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(48, 6), lm); p.position.set(sd > 0 ? x1 + 0.6 : x0 - 0.6, H + 4, (z0 + z1) / 2); p.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; add(p); }
+}
+// ================= 乗り物（すべてオリジナルデザイン） =================
+// カート・スクーター・オフロードバイク・レーサーバイク・まるっこバギー・クジラバギー・レトロレーサー
+// 実在のゲームの乗り物の形・ロゴ・エンブレムはまねしない。おもちゃっぽい太めのつくりにする
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const VS = 1.32; // 乗り物全体の大きさ（設計は1単位≒0.76m）
+// pose: 腰の位置と、腰から見た手・ひざ・足の位置。lean は上半身の前傾（ラジアン）
+const VEHICLES = [
+  { name: 'スタンダードカート', kind: 'kart', lean: 0.03, swK: 1.7,
+    hip: [0, 0.36, 0.32], pose: { lean: 0.18, hand: [0.15, 0.3, -0.58], knee: [0.15, 0.24, -0.5], foot: [0.14, 0.02, -0.9] },
+    wheel: { col: [0, 0.4, -0.25], tilt: -1.05 }, head: [[0.26, 0.33, -1.16]], tail: [[0.3, 0.38, 1.12]], exhaust: [[0.36, 0.62, 1.05]], rearZ: 0.9, frontZ: -1.25, shadow: [2.0, 3.0] },
+  { name: 'スクーター', kind: 'bike', lean: -0.3, swK: 0.45,
+    hip: [0, 0.86, 0.36], pose: { lean: 0.05, hand: [0.31, 0.24, -0.86], knee: [0.17, -0.02, -0.4], foot: [0.13, -0.52, -0.42] },
+    wheel: { col: [0, 1.06, -0.58], tilt: -1.2 }, head: [[0, 0.98, -0.78]], tail: [[0, 0.7, 0.98]], exhaust: [[0.18, 0.3, 0.95]], rearZ: 0.72, frontZ: -1.0, shadow: [1.0, 2.6] },
+  { name: 'オフロードバイク', kind: 'bike', lean: -0.33, swK: 0.4,
+    hip: [0, 1.04, 0.2], pose: { lean: 0.38, hand: [0.4, 0.22, -0.72], knee: [0.25, -0.18, -0.28], foot: [0.22, -0.58, -0.04] },
+    wheel: { col: [0, 1.24, -0.6], tilt: -1.15 }, head: [[0, 1.06, -0.78]], tail: [[0, 0.98, 0.95]], exhaust: [[0.22, 0.9, 0.82]], rearZ: 0.8, frontZ: -1.25, shadow: [1.0, 2.9] },
+  { name: 'レーサーバイク', kind: 'bike', lean: -0.36, swK: 0.35,
+    hip: [0, 0.9, 0.3], pose: { lean: 0.95, hand: [0.26, 0.06, -0.72], knee: [0.25, -0.16, -0.12], foot: [0.2, -0.36, 0.16] },
+    wheel: { col: [0, 0.98, -0.5], tilt: -1.0 }, head: [[0, 0.74, -0.9]], tail: [[0, 0.98, 0.92]], exhaust: [[0.15, 0.42, 0.95]], rearZ: 0.85, frontZ: -1.15, shadow: [1.0, 2.9] },
+  { name: 'まるっこバギー', kind: 'kart', lean: 0.04, swK: 1.7,
+    hip: [0, 0.62, 0.16], pose: { lean: 0.15, hand: [0.15, 0.28, -0.52], knee: [0.16, 0.2, -0.44], foot: [0.15, 0.0, -0.8] },
+    wheel: { col: [0, 0.88, -0.38], tilt: -1.0 }, head: [[0.36, 0.62, -1.02], [-0.36, 0.62, -1.02]], tail: [[0.4, 0.62, 1.02]], exhaust: [[0.28, 0.86, 0.98]], rearZ: 0.78, frontZ: -1.15, shadow: [2.1, 2.8] },
+  { name: 'クジラバギー', kind: 'kart', lean: 0.04, swK: 1.7,
+    hip: [0, 0.9, 0.3], pose: { lean: 0.12, hand: [0.15, 0.26, -0.52], knee: [0.16, 0.16, -0.42], foot: [0.15, -0.06, -0.72] },
+    wheel: { col: [0, 1.14, -0.24], tilt: -1.0 }, head: [[0.3, 0.55, -1.12], [-0.3, 0.55, -1.12]], tail: [[0.25, 0.6, 1.0]], exhaust: [[0, 0.75, 1.05]], rearZ: 0.8, frontZ: -1.2, shadow: [2.0, 3.1] },
+  { name: 'レトロレーサー', kind: 'kart', lean: 0.03, swK: 1.7,
+    hip: [0, 0.4, 0.28], pose: { lean: 0.22, hand: [0.14, 0.32, -0.52], knee: [0.15, 0.2, -0.45], foot: [0.13, 0.0, -0.85] },
+    wheel: { col: [0, 0.74, -0.24], tilt: -0.9 }, head: [[0.2, 0.46, -1.32], [-0.2, 0.46, -1.32]], tail: [[0.18, 0.5, 1.25]], exhaust: [[0.5, 0.42, 0.55], [-0.5, 0.42, 0.55]], rearZ: 0.88, frontZ: -1.45, shadow: [2.0, 3.4] },
+];
+const CAR_TYPES = VEHICLES;
+
+function rbox(w, h, d, r, seg = 3) { return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001)); }
+function tubeGeo(pts, r, seg = 24) { return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, 8, false); }
+// 2点の間に円柱を置く
+function rodBetween(parent, a, b, r, mat, shadow) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B);
+  const m = new THREE.Mesh(cachedGeo('rod' + r, () => new THREE.CylinderGeometry(r, r, 1, 10)), mat);
+  m.scale.set(1, L, 1); m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  m.castShadow = !!shadow && HQ; parent.add(m); return m;
+}
+function knobTireGeo(r, w) {
+  return cachedGeo('knob' + r + w, () => {
+    const pts = [];
+    const n = 9; for (let i = 0; i <= n; i++) { const t = i / n, x = (t - 0.5) * w, rr = r * (0.92 + 0.08 * Math.sin(Math.PI * t)); pts.push(new THREE.Vector2(rr * (i === 0 || i === n ? 0.72 : 1), x)); }
+    const g = new THREE.LatheGeometry(pts, 30); g.rotateZ(Math.PI / 2); return g;
+  });
+}
+
+function buildKartMesh(color, num, typeIdx) {
+  const T = VEHICLES[typeIdx % VEHICLES.length];
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const veh = new THREE.Group(); veh.scale.setScalar(VS); body.add(veh);
+  const base = new THREE.Color(color);
+  const accent = base.clone().offsetHSL(0.5, 0, 0).lerp(new THREE.Color('#ffffff'), 0.25);
+  const Mat = HQ ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+  const paint = new Mat(Object.assign({ color, metalness: 0.35, roughness: 0.32 }, HQ ? { clearcoat: 1, clearcoatRoughness: 0.08 } : {}));
+  const paint2 = new Mat(Object.assign({ color: '#f4f4f2', metalness: 0.2, roughness: 0.35 }, HQ ? { clearcoat: 0.8, clearcoatRoughness: 0.1 } : {}));
+  const accM = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.4, metalness: 0.2 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#1b1d22', roughness: 0.65, metalness: 0.2 });
+  const seatM = new THREE.MeshStandardMaterial({ color: '#2a201a', roughness: 0.8 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#8d939b', metalness: 0.85, roughness: 0.32 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#eef1f4', metalness: 1, roughness: 0.12 });
+  const tireM = new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.92 });
+  const rimM = new THREE.MeshStandardMaterial({ color: ['#ffd23f', '#e9edf2', '#ff6b3d', '#3fd2ff'][typeIdx % 4], metalness: 0.7, roughness: 0.25 });
+  const glass = new Mat(Object.assign({ color: '#1a2a3a', metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.6 }, HQ ? { clearcoat: 1 } : {}));
+  glass.userData.op0 = glass.opacity; glass.side = THREE.DoubleSide;
+  const numM = new THREE.MeshStandardMaterial({ map: numberTex(num), transparent: true, roughness: 0.4 });
+  const headM = carLightMats().head, tailM = carLightMats().tail;
+  const key = 'v' + typeIdx;
+  const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, parent = veh, shadow = true) => {
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); parent.add(o); o.castShadow = shadow && HQ; return o;
+  };
+  const C = (k, f) => cachedGeo(key + k, f);
+  const wheels = [], steerPivots = [];
+  // タイヤ（spin は回転、pivot は前輪の向き）
+  const wheel = (x, z, r, w, front, opt = {}) => {
+    const pivot = new THREE.Group(); pivot.position.set(x, r, z); veh.add(pivot);
+    const spin = new THREE.Group(); pivot.add(spin);
+    const tire = new THREE.Mesh(opt.knob ? knobTireGeo(r, w) : tireGeo(r, w), tireM); tire.castShadow = HQ; spin.add(tire);
+    const sgn = x === 0 ? 1 : Math.sign(x);
+    const rim = new THREE.Mesh(cachedGeo('vrim' + r + w, () => new THREE.CylinderGeometry(r * 0.62, r * 0.62, w * 1.02, 22).rotateZ(Math.PI / 2)), rimM); spin.add(rim);
+    const hub = new THREE.Mesh(cachedGeo('vhub' + r + w, () => new THREE.CylinderGeometry(r * 0.24, r * 0.24, w * 1.12, 12).rotateZ(Math.PI / 2)), chrome); spin.add(hub);
+    for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(cachedGeo('vsp' + r + w, () => new THREE.BoxGeometry(w * 1.06, r * 0.9, r * 0.12)), dark); sp.rotation.x = i / 5 * Math.PI; spin.add(sp); }
+    if (x === 0) { const rim2 = rim; rim2.scale.set(1, 1, 1); }
+    wheels.push(spin); if (front) steerPivots.push(pivot);
+    return pivot;
+  };
+
+  // ---------- 乗り物ごとの形 ----------
+  if (typeIdx % VEHICLES.length === 0) { // スタンダードカート：パイプフレーム・横のポッド・後ろにエンジン
+    wheel(0.64, -0.92, 0.25, 0.22, true); wheel(-0.64, -0.92, 0.25, 0.22, true);
+    wheel(0.66, 0.86, 0.3, 0.34, false); wheel(-0.66, 0.86, 0.3, 0.34, false);
+    add(C('floor', () => rbox(0.95, 0.07, 2.0, 0.03)), dark, 0, 0.13, -0.05);
+    for (const sx of [-1, 1]) add(C('rail', () => tubeGeo([[0.42, 0.18, -1.05], [0.48, 0.2, -0.4], [0.5, 0.2, 0.5], [0.42, 0.22, 1.05]], 0.035)), chrome, 0, 0, 0, 0, 0, 0, sx, 1, 1);
+    add(C('nose', () => rbox(0.78, 0.26, 0.7, 0.12)), paint, 0, 0.3, -0.9, -0.12);
+    add(C('bump', () => new THREE.CapsuleGeometry(0.09, 0.95, 6, 12).rotateZ(Math.PI / 2)), paint2, 0, 0.22, -1.2);
+    add(C('plate', () => new THREE.CylinderGeometry(0.17, 0.17, 0.04, 22).rotateX(Math.PI / 2)), paint2, 0, 0.36, -1.25, -0.25);
+    add(cachedGeo('vnum', () => new THREE.PlaneGeometry(0.26, 0.26)), numM, 0, 0.365, -1.275, 0.25, Math.PI, 0, 1, 1, 1, veh, false);
+    for (const sx of [-1, 1]) add(C('pod', () => new THREE.CapsuleGeometry(0.15, 0.7, 6, 14).rotateX(Math.PI / 2)), paint, sx * 0.47, 0.27, 0.0, 0, 0, 0, 1, 0.9, 1);
+    for (const sx of [-1, 1]) add(C('podstripe', () => new THREE.CapsuleGeometry(0.152, 0.5, 6, 14).rotateX(Math.PI / 2)), accM, sx * 0.47, 0.3, -0.05, 0, 0, 0, 1.02, 0.5, 1);
+    add(C('seat', () => rbox(0.46, 0.42, 0.36, 0.12)), seatM, 0, 0.36, 0.38, -0.25);
+    add(C('eng', () => rbox(0.36, 0.32, 0.36, 0.06)), metal, 0.26, 0.38, 0.72);
+    for (let i = 0; i < 4; i++) add(C('fin', () => new THREE.BoxGeometry(0.4, 0.02, 0.4)), metal, 0.26, 0.44 + i * 0.06, 0.72);
+    add(C('exh', () => tubeGeo([[0.3, 0.42, 0.8], [0.38, 0.55, 0.9], [0.36, 0.62, 1.05]], 0.045)), chrome);
+    add(C('rbar', () => new THREE.CapsuleGeometry(0.05, 1.15, 6, 10).rotateZ(Math.PI / 2)), dark, 0, 0.26, 1.18);
+    rodBetween(veh, [0, 0.2, -0.6], [0, 0.4, -0.25], 0.03, dark);
+  } else if (typeIdx % VEHICLES.length === 1) { // スクーター：丸いお尻・足元の板・前の盾
+    wheel(0, -0.8, 0.27, 0.15, true); wheel(0, 0.72, 0.27, 0.16, false);
+    add(C('cowl', () => new THREE.SphereGeometry(0.4, 24, 16)), paint, 0, 0.58, 0.48, 0, 0, 0, 0.8, 0.85, 1.25);
+    add(C('cowlS', () => new THREE.SphereGeometry(0.401, 24, 16, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.2)), paint2, 0, 0.58, 0.48, 0, 0, 0, 0.8, 0.85, 1.25);
+    add(C('floor', () => rbox(0.44, 0.1, 0.78, 0.04)), dark, 0, 0.3, -0.12);
+    add(C('shield', () => rbox(0.52, 0.8, 0.12, 0.06)), paint, 0, 0.66, -0.56, -0.22);
+    add(C('shieldS', () => rbox(0.53, 0.12, 0.13, 0.05)), accM, 0, 0.42, -0.6, -0.22);
+    add(C('fender', () => new THREE.SphereGeometry(0.33, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42)), paint, 0, 0.3, -0.8, 0, 0, 0, 0.55, 1, 1);
+    add(C('seat', () => new THREE.CapsuleGeometry(0.15, 0.42, 6, 12).rotateX(Math.PI / 2)), seatM, 0, 0.88, 0.42, 0, 0, 0, 1.1, 0.6, 1);
+    add(C('rack', () => rbox(0.34, 0.04, 0.3, 0.02)), chrome, 0, 0.86, 0.88);
+    rodBetween(veh, [0, 0.36, -0.7], [0, 1.05, -0.62], 0.04, chrome, true);
+  } else if (typeIdx % VEHICLES.length === 2) { // オフロードバイク：高いフェンダー・細いフレーム・ゼッケン
+    wheel(0, -0.95, 0.37, 0.15, true, { knob: true }); wheel(0, 0.8, 0.37, 0.17, false, { knob: true });
+    add(C('frame', () => tubeGeo([[0, 1.02, -0.56], [0, 0.6, -0.2], [0, 0.4, 0.1], [0, 0.55, 0.32], [0, 0.95, 0.3]], 0.045)), metal);
+    add(C('frame2', () => tubeGeo([[0, 1.02, -0.56], [0, 0.98, -0.1], [0, 0.95, 0.3], [0, 0.98, 0.8]], 0.04)), metal);
+    for (const sx of [-1, 1]) rodBetween(veh, [sx * 0.08, 0.5, 0.25], [sx * 0.08, 0.37, 0.8], 0.035, metal);
+    add(C('tank', () => new THREE.CapsuleGeometry(0.17, 0.32, 6, 14).rotateX(Math.PI / 2 - 0.25)), paint, 0, 0.98, -0.25, 0, 0, 0, 1.15, 1, 1);
+    add(C('tankS', () => new THREE.CapsuleGeometry(0.171, 0.2, 6, 14).rotateX(Math.PI / 2 - 0.25)), accM, 0, 0.98, -0.28, 0, 0, 0, 1.16, 0.5, 1);
+    add(C('seat', () => rbox(0.26, 0.1, 0.72, 0.05)), seatM, 0, 1.02, 0.28, 0.05);
+    add(C('eng', () => rbox(0.26, 0.32, 0.36, 0.06)), metal, 0, 0.52, -0.05);
+    for (const sx of [-1, 1]) { const p = add(C('side', () => rbox(0.03, 0.28, 0.36, 0.02)), paint2, sx * 0.14, 0.86, 0.6); add(cachedGeo('vnum', () => new THREE.PlaneGeometry(0.26, 0.26)), numM, sx * 0.157, 0.86, 0.6, 0, sx * Math.PI / 2, 0, 1, 1, 1, veh, false); }
+    add(C('ffender', () => rbox(0.18, 0.04, 0.62, 0.02)), paint, 0, 0.86, -0.98, 0.18);
+    add(C('rfender', () => rbox(0.2, 0.04, 0.55, 0.02)), paint, 0, 1.0, 0.86, -0.25);
+    add(C('fplate', () => new THREE.SphereGeometry(0.2, 16, 10)), paint2, 0, 1.08, -0.7, 0, 0, 0, 0.9, 1.1, 0.25);
+    add(C('exh', () => tubeGeo([[0.08, 0.6, -0.3], [0.2, 0.42, -0.1], [0.22, 0.6, 0.35], [0.22, 0.88, 0.8]], 0.04)), chrome);
+  } else if (typeIdx % VEHICLES.length === 3) { // レーサーバイク：大きなカウル・低いハンドル
+    wheel(0, -0.9, 0.32, 0.18, true); wheel(0, 0.84, 0.33, 0.22, false);
+    add(C('cowl', () => new THREE.SphereGeometry(0.36, 22, 16)), paint, 0, 0.7, -0.5, 0.25, 0, 0, 0.62, 0.62, 1.15);
+    add(C('cowlS', () => new THREE.SphereGeometry(0.361, 22, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.12)), accM, 0, 0.7, -0.5, 0.25, 0, 0, 0.62, 0.62, 1.15);
+    add(C('lower', () => rbox(0.44, 0.38, 0.95, 0.16)), paint, 0, 0.5, -0.05);
+    add(C('lowerS', () => rbox(0.45, 0.1, 0.96, 0.05)), accM, 0, 0.58, -0.05);
+    add(C('tail', () => new THREE.CapsuleGeometry(0.15, 0.22, 6, 14).rotateX(Math.PI / 2 - 0.3)), paint, 0, 0.94, 0.6, 0, 0, 0, 1, 0.75, 1);
+    add(C('tank', () => new THREE.SphereGeometry(0.24, 18, 12)), paint2, 0, 0.88, -0.05, 0, 0, 0, 0.85, 0.6, 1.2);
+    add(C('seat', () => rbox(0.26, 0.08, 0.36, 0.04)), seatM, 0, 0.9, 0.3, -0.1);
+    add(C('screen', () => new THREE.SphereGeometry(0.3, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.35)), glass, 0, 0.86, -0.56, -0.95, 0, 0, 0.62, 1, 0.9);
+    for (const sx of [-1, 1]) add(cachedGeo('vnum', () => new THREE.PlaneGeometry(0.26, 0.26)), numM, sx * 0.225, 0.5, -0.2, 0, sx * Math.PI / 2, 0, 1, 1, 1, veh, false);
+    for (const sx of [-1, 1]) rodBetween(veh, [sx * 0.1, 0.85, -0.6], [sx * 0.1, 0.32, -0.9], 0.035, chrome);
+    add(C('exh', () => new THREE.CylinderGeometry(0.07, 0.06, 0.5, 14).rotateX(Math.PI / 2 - 0.15)), chrome, 0.15, 0.45, 0.72);
+  } else if (typeIdx % VEHICLES.length === 4) { // まるっこバギー：卵形のボディ・ふわふわの太いタイヤ
+    wheel(0.72, -0.72, 0.34, 0.32, true); wheel(-0.72, -0.72, 0.34, 0.32, true);
+    wheel(0.74, 0.72, 0.36, 0.36, false); wheel(-0.74, 0.72, 0.36, 0.36, false);
+    add(C('egg', () => new THREE.SphereGeometry(0.62, 28, 18)), paint, 0, 0.6, 0, 0, 0, 0, 0.98, 0.58, 1.55);
+    add(C('band', () => new THREE.TorusGeometry(0.62, 0.035, 8, 40)), paint2, 0, 0.6, 0, Math.PI / 2, 0, 0, 0.98, 1.55, 1);
+    add(C('hole', () => new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2)), dark, 0, 0.935, 0.08, 0, 0, 0, 1, 1, 1.35, veh, false);
+    add(C('rim', () => new THREE.TorusGeometry(0.34, 0.04, 8, 28).rotateX(Math.PI / 2)), dark, 0, 0.93, 0.08, 0, 0, 0, 1, 1.35, 1);
+    add(C('seat', () => rbox(0.44, 0.34, 0.26, 0.1)), seatM, 0, 0.82, 0.42, -0.2);
+    add(C('hoop', () => new THREE.TorusGeometry(0.3, 0.04, 8, 20, Math.PI)), chrome, 0, 1.0, 0.6);
+    for (const sx of [-1, 1]) { add(C('bezel', () => new THREE.TorusGeometry(0.11, 0.03, 8, 20)), chrome, sx * 0.36, 0.62, -0.99); }
+    add(C('bump', () => new THREE.CapsuleGeometry(0.06, 1.05, 6, 10).rotateZ(Math.PI / 2)), chrome, 0, 0.32, -1.05);
+    add(C('eng', () => rbox(0.4, 0.26, 0.3, 0.06)), metal, 0, 0.78, 0.92);
+    for (const sx of [-1, 1]) add(C('exh', () => tubeGeo([[0.12, 0.8, 0.95], [0.22, 0.86, 1.05], [0.28, 1.0, 1.08]], 0.045)), chrome, 0, 0, 0, 0, 0, 0, sx, 1, 1);
+    for (const sx of [-1, 1]) add(cachedGeo('vnum', () => new THREE.PlaneGeometry(0.26, 0.26)), numM, sx * 0.62, 0.62, 0.05, 0, sx * Math.PI / 2, 0, 1, 1, 1, veh, false);
+  } else if (typeIdx % VEHICLES.length === 5) { // クジラバギー：クジラの形のボディ・しっぽ・潮吹き
+    wheel(0.68, -0.72, 0.3, 0.26, true); wheel(-0.68, -0.72, 0.3, 0.26, true);
+    wheel(0.7, 0.72, 0.32, 0.3, false); wheel(-0.7, 0.72, 0.32, 0.3, false);
+    add(C('body', () => new THREE.SphereGeometry(0.6, 30, 20)), paint, 0, 0.72, -0.15, 0, 0, 0, 0.95, 0.72, 1.6);
+    add(C('belly', () => new THREE.SphereGeometry(0.601, 30, 12, 0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.4)), paint2, 0, 0.72, -0.15, 0, 0, 0, 0.96, 0.73, 1.61);
+    add(C('tailc', () => tubeGeo([[0, 0.78, 0.65], [0, 0.95, 1.0], [0, 1.18, 1.18]], 0.17)), paint);
+    for (const sx of [-1, 1]) add(C('fluke', () => new THREE.SphereGeometry(0.25, 16, 10)), paint, sx * 0.2, 1.24, 1.2, 0.3, 0, sx * 0.35, 1.2, 0.18, 0.62);
+    for (const sx of [-1, 1]) add(C('fin', () => new THREE.SphereGeometry(0.22, 16, 10)), paint, sx * 0.62, 0.62, -0.72, 0, sx * 0.4, sx * 0.6, 0.35, 0.12, 0.85);
+    for (const sx of [-1, 1]) { add(C('eye', () => new THREE.SphereGeometry(0.07, 12, 10)), dark, sx * 0.47, 0.82, -0.88); add(C('eyeh', () => new THREE.SphereGeometry(0.025, 8, 6)), paint2, sx * 0.5, 0.85, -0.93); }
+    add(C('mouth', () => new THREE.TorusGeometry(0.42, 0.018, 6, 30, Math.PI * 0.7)), dark, 0, 0.6, -0.78, Math.PI / 2 + 0.2, 0, Math.PI * 0.15 + Math.PI, 1, 1.2, 1);
+    add(C('hole', () => new THREE.CircleGeometry(0.3, 24).rotateX(-Math.PI / 2)), dark, 0, 1.15, 0.12, 0, 0, 0, 1, 1, 1.3, veh, false);
+    add(C('seat', () => rbox(0.42, 0.32, 0.24, 0.1)), seatM, 0, 1.08, 0.38, -0.2);
+    const spout = new THREE.MeshStandardMaterial({ color: '#9fe4ff', transparent: true, opacity: 0.75, roughness: 0.1, emissive: '#5ac8ff', emissiveIntensity: 0.25 });
+    spout.userData.op0 = 0.75;
+    add(C('spout', () => new THREE.ConeGeometry(0.1, 0.4, 12, 1, true)), spout, 0, 1.4, -0.55, Math.PI, 0, 0);
+    for (let i = 0; i < 3; i++) add(C('drop', () => new THREE.SphereGeometry(0.06, 10, 8)), spout, (i - 1) * 0.12, 1.55 - Math.abs(i - 1) * 0.08, -0.55);
+  } else { // レトロレーサー：葉巻形のボディ・むき出しのタイヤ
+    wheel(0.68, -0.85, 0.32, 0.2, true); wheel(-0.68, -0.85, 0.32, 0.2, true);
+    wheel(0.7, 0.86, 0.36, 0.3, false); wheel(-0.7, 0.86, 0.36, 0.3, false);
+    add(C('cigar', () => new THREE.CapsuleGeometry(0.32, 1.95, 10, 20).rotateX(Math.PI / 2)), paint, 0, 0.42, 0, 0, 0, 0, 0.9, 1, 1);
+    add(C('cstripe', () => new THREE.CapsuleGeometry(0.322, 1.5, 10, 20).rotateX(Math.PI / 2)), paint2, 0, 0.42, -0.1, 0, 0, 0, 0.25, 1.01, 1);
+    add(C('grille', () => new THREE.CircleGeometry(0.17, 20)), dark, 0, 0.42, -1.3, 0, Math.PI, 0, 1, 0.8, 1, veh, false);
+    add(C('hole', () => new THREE.CircleGeometry(0.22, 20).rotateX(-Math.PI / 2)), dark, 0, 0.73, 0.18, 0, 0, 0, 1, 1, 1.5, veh, false);
+    add(C('screen', () => new THREE.SphereGeometry(0.22, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.3)), glass, 0, 0.66, -0.22, -1.1, 0, 0, 1, 1, 0.8);
+    add(C('headrest', () => new THREE.CapsuleGeometry(0.1, 0.45, 6, 12).rotateX(Math.PI / 2 + 0.25)), paint, 0, 0.74, 0.62);
+    for (const sx of [-1, 1]) {
+      add(C('roundel', () => new THREE.CircleGeometry(0.18, 22)), paint2, sx * 0.295, 0.45, 0.1, 0, sx * Math.PI / 2, 0, 1, 1, 1, veh, false);
+      add(cachedGeo('vnum', () => new THREE.PlaneGeometry(0.26, 0.26)), numM, sx * 0.3, 0.45, 0.1, 0, sx * Math.PI / 2, 0, 1, 1, 1, veh, false);
+      rodBetween(veh, [sx * 0.22, 0.38, -0.85], [sx * 0.6, 0.32, -0.85], 0.025, dark);
+      rodBetween(veh, [sx * 0.22, 0.38, 0.86], [sx * 0.6, 0.36, 0.86], 0.025, dark);
+      for (let i = 0; i < 3; i++) add(C('pipe', () => new THREE.CylinderGeometry(0.035, 0.04, 0.55, 10).rotateX(Math.PI / 2 - 0.15)), chrome, sx * (0.32 + i * 0.03), 0.36 + i * 0.05, 0.45 + i * 0.04);
+    }
+  }
+  // ---------- ハンドル（カートは丸ハンドル、バイクはバー） ----------
+  const swG = new THREE.Group(); swG.position.set(...T.wheel.col); swG.rotation.x = T.wheel.tilt; veh.add(swG);
+  const swheel = new THREE.Group(); swG.add(swheel);
+  if (T.kind === 'bike') {
+    const bw = typeIdx % VEHICLES.length === 2 ? 0.8 : typeIdx % VEHICLES.length === 1 ? 0.66 : 0.52;
+    const bar = new THREE.Mesh(cachedGeo('bar' + bw, () => new THREE.CylinderGeometry(0.025, 0.025, bw, 10).rotateZ(Math.PI / 2)), chrome); swheel.add(bar);
+    for (const sx of [-1, 1]) { const gr = new THREE.Mesh(cachedGeo('grip', () => new THREE.CylinderGeometry(0.035, 0.035, 0.12, 10).rotateZ(Math.PI / 2)), dark); gr.position.x = sx * (bw / 2 - 0.05); swheel.add(gr); }
+    if (typeIdx % VEHICLES.length === 1) { const hl = new THREE.Mesh(cachedGeo('scHead', () => new THREE.SphereGeometry(0.12, 16, 12)), paint); hl.position.set(0, 0.02, -0.08); hl.scale.set(1, 1, 0.7); swheel.add(hl); }
+  } else {
+    swheel.add(new THREE.Mesh(cachedGeo('sw', () => new THREE.TorusGeometry(0.15, 0.028, 8, 22)), dark));
+    for (const a of [0, 2.1, 4.2]) { const sp = new THREE.Mesh(cachedGeo('swsp', () => new THREE.BoxGeometry(0.025, 0.15, 0.02)), metal); sp.position.set(Math.sin(a) * 0.075, Math.cos(a) * 0.075, 0); sp.rotation.z = -a; swheel.add(sp); }
+  }
+  // ---------- ドライバー（ヘルメットとレーシングスーツのオリジナル） ----------
+  const suitM = new THREE.MeshStandardMaterial({ color: base.clone().lerp(new THREE.Color('#ffffff'), 0.15), roughness: 0.65 });
+  const helmM = new THREE.MeshStandardMaterial({ color: '#f7f7f7', metalness: 0.3, roughness: 0.25 });
+  const bootM = new THREE.MeshStandardMaterial({ color: '#262a30', roughness: 0.6 });
+  const drv = new THREE.Group(); drv.position.set(...T.hip); veh.add(drv);
+  const P = T.pose, lean = P.lean;
+  const tg = new THREE.Group(); tg.rotation.x = -lean; drv.add(tg);
+  const torso = new THREE.Mesh(cachedGeo('torso2', () => new THREE.CapsuleGeometry(0.17, 0.26, 6, 14)), suitM); torso.position.set(0, 0.25, 0); torso.scale.set(1.2, 1, 0.9); torso.castShadow = HQ; tg.add(torso);
+  const collar = new THREE.Mesh(cachedGeo('collar2', () => new THREE.CylinderGeometry(0.09, 0.11, 0.07, 12)), dark); collar.position.set(0, 0.5, 0); tg.add(collar);
+  const head = new THREE.Group(); head.position.set(0, 0.7, 0); head.rotation.x = lean * 0.75; tg.add(head);
+  const helm = new THREE.Mesh(cachedGeo('helm2', () => new THREE.SphereGeometry(0.2, 22, 16)), helmM); helm.scale.set(1, 1.02, 1.1); helm.castShadow = HQ; head.add(helm);
+  const stripe = new THREE.Mesh(cachedGeo('hstripe2', () => new THREE.TorusGeometry(0.192, 0.035, 6, 24, Math.PI)), paint); stripe.rotation.set(0, Math.PI / 2, 0); head.add(stripe);
+  const visor = new THREE.Mesh(cachedGeo('visor2', () => new THREE.SphereGeometry(0.205, 16, 10, Math.PI * 0.62, Math.PI * 0.76, Math.PI * 0.36, Math.PI * 0.24)), new THREE.MeshStandardMaterial({ color: typeIdx % 2 ? '#2a1d05' : '#0e1622', metalness: 0.9, roughness: 0.05 })); visor.scale.set(1, 1.02, 1.1); visor.rotation.y = Math.PI; head.add(visor);
+  const limb = (a, b, r, mat) => { rodBetween(drv, a, b, r, mat, true); const j = new THREE.Mesh(cachedGeo('joint' + r, () => new THREE.SphereGeometry(r, 10, 8)), mat); j.position.set(...b); drv.add(j); };
+  const rotX = (v, ang) => [v[0], v[1] * Math.cos(ang) - v[2] * Math.sin(ang), v[1] * Math.sin(ang) + v[2] * Math.cos(ang)];
+  for (const sx of [-1, 1]) {
+    const sh = rotX([sx * 0.19, 0.42, 0], -lean), hand = [sx * P.hand[0], P.hand[1], P.hand[2]];
+    const elbow = [(sh[0] + hand[0]) / 2 + sx * 0.06, (sh[1] + hand[1]) / 2 - 0.06, (sh[2] + hand[2]) / 2];
+    limb(sh, elbow, 0.055, suitM); limb(elbow, hand, 0.05, suitM);
+    const glove = new THREE.Mesh(cachedGeo('glove2', () => new THREE.SphereGeometry(0.06, 10, 8)), dark); glove.position.set(...hand); drv.add(glove);
+    const hip = [sx * 0.11, 0.02, 0.02], knee = [sx * P.knee[0], P.knee[1], P.knee[2]], foot = [sx * P.foot[0], P.foot[1], P.foot[2]];
+    limb(hip, knee, 0.075, suitM); limb(knee, foot, 0.065, suitM);
+    const boot = new THREE.Mesh(cachedGeo('boot', () => new THREE.SphereGeometry(0.08, 10, 8)), bootM); boot.position.set(foot[0], foot[1], foot[2] - 0.04); boot.scale.set(0.9, 0.8, 1.4); drv.add(boot);
+  }
+  // ---------- ライト ----------
+  const lightGeo = cachedGeo('vhead', () => new THREE.SphereGeometry(0.09, 14, 10));
+  for (const h of T.head) { for (const sx of (h[0] ? [1, -1] : [1])) { if (h[0] < 0) continue; const o = add(lightGeo, headM, sx * h[0], h[1], h[2], 0, 0, 0, 1, 1, 0.5, veh, false); } }
+  for (const t of T.tail) for (const sx of (t[0] ? [1, -1] : [1])) add(cachedGeo('vtail', () => new THREE.BoxGeometry(0.16, 0.06, 0.04)), tailM, sx * t[0], t[1], t[2], 0, 0, 0, 1, 1, 1, veh, false);
+  const zf = T.frontZ * VS, zr = T.rearZ * VS;
+  { const beam = new THREE.Mesh(cachedGeo('beam', () => new THREE.PlaneGeometry(7, 16).rotateX(-Math.PI / 2)), carLightMats().beam); beam.position.set(0, 0.06, zf - 8.2); beam.renderOrder = 2; g.add(beam); }
+  const mats = [];
+  body.traverse(o => { if (o.material && !o.material.userData.keep && !mats.includes(o.material)) mats.push(o.material); });
+  // 接地の影（いつも出す。車が浮いて見えないように）
+  const shadow = new THREE.Mesh(cachedGeo('vshadow' + typeIdx, () => new THREE.PlaneGeometry(T.shadow[0] * VS, T.shadow[1] * VS).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  shadow.position.y = 0.04; shadow.renderOrder = 1; g.add(shadow);
+  // グライダー
+  const glider = new THREE.Group();
+  const wingM = new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.3 });
+  const gw = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.08, 1.4), wingM); gw.position.y = 2.6; gw.rotation.x = 0.1; glider.add(gw);
+  for (const x of [-0.6, 0.6]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3), dark); r.position.set(x, 2.1, 0.3); glider.add(r); }
+  glider.visible = false; body.add(glider);
+  // エフェクト
+  const sparkM = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sparks = [];
+  const spx = T.kind === 'bike' ? [0.25, -0.25] : [0.85, -0.85];
+  for (const sx of spx) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), sparkM); s.position.set(sx, 0.16, zr + 0.3); s.visible = false; body.add(s); sparks.push(s); }
+  const flameM = new THREE.MeshBasicMaterial({ color: '#ff9800', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flame = new THREE.Group();
+  for (const e of T.exhaust) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.0, 10), flameM); f.rotation.x = Math.PI / 2; f.position.set(e[0] * VS, e[1] * VS, e[2] * VS + 0.55); flame.add(f); }
+  flame.visible = false; body.add(flame);
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(2.6, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+  shield.scale.set(0.8, 0.7, 1); shield.position.y = 0.9; shield.visible = false; g.add(shield);
+  const rocket = new THREE.Group();
+  const rc = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.3, 20), new THREE.MeshStandardMaterial({ color: '#cfd8dc', metalness: 0.8, roughness: 0.2 })); rc.rotation.x = -Math.PI / 2; rc.position.set(0, 0.7, zf - 1.1); rocket.add(rc);
+  const rf = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3, 12), flameM); rf.rotation.x = Math.PI / 2; rf.position.set(0, 0.6, zr + 1.5); rocket.add(rf);
+  rocket.visible = false; body.add(rocket);
+  const arm = new THREE.Group();
+  const armM = new THREE.MeshStandardMaterial({ color: '#ffca28', metalness: 0.7, roughness: 0.25 });
+  const ab = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, 1.6), armM); ab.position.set(0, 0.8, zf - 0.7); arm.add(ab);
+  const jawA = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.2, 0.9), armM); jawA.position.set(0, 1.1, zf - 1.7); arm.add(jawA);
+  const jawB = jawA.clone(); jawB.position.y = 0.5; arm.add(jawB);
+  arm.visible = false; body.add(arm);
+  const trail = new THREE.Group(); trail.position.set(0, 0.55, zr + 0.8); body.add(trail);
+  const orbit = new THREE.Group(); orbit.position.y = 0.8; g.add(orbit);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); label.position.y = 3.2; label.scale.set(4, 1, 1); label.visible = false; g.add(label);
+  scene.add(g);
+  return { g, body, drv, head, swheel, wheels, steerPivots, glider, sparks, sparkM, flame, flameM, shield, rocket, arm, jawA, jawB, trail, orbit, label, shadow, mats, leanK: T.lean, swK: T.swK, trailType: '', orbitKey: '', dispProg: null, dispD: 0, dispH: 0, dispPsi: 0, spinAng: 0, upS: new THREE.Vector3(0, 1, 0) };
 }
 
 // ================= 通信（PeerJS / P2P） =================
@@ -3218,6 +3376,7 @@ function frameStep(dt, now) {
     else { acc += dt; let n = 0; while (acc >= DT && n < 8) { tick(DT); acc -= DT; n++; } if (n >= 8) acc = 0; }
     if (G.role === 'tv') clearLatches();
     renderFrame(G.paused ? 0 : dt, now / 1000);
+    if (!MANUAL && !G.paused) perfSample(dt);
     updateHUD(dt);
     engine(Math.max(...G.players.map(P => P.k ? P.k.v : 0)), !G.paused && (G.phase === 'race' || G.phase === 'countdown'));
     if (G.role === 'client' && G.phase !== 'over' && performance.now() - lastSnapAt > 8000) lostHost();
@@ -3287,7 +3446,7 @@ else showScreen('title');
 })();
 requestAnimationFrame(loop);
 
-window.__T = { ASSET_STATE, setCourse: (c, t) => setCourse(c, t), POST, GLOW, addSlot: o => addSlot(o), frame(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) frameStep(step, performance.now()); }, get tvSlots() { return tvSlots; }, get PADC() { return PADC; }, tvStart: () => tvStart(), pauseAct: a => pauseAct(a), menuPoll: () => menuPoll(), G, Track, kartMeshes, camera, scene, renderer, tick, renderFrame, updateHUD, hostStart, IN, World, Net, showScreen, makeSnap, FEAT, run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) { tick(1 / fps); if (i > sec * fps - 40 && i % 2) renderFrame(2 / fps, performance.now() / 1000); } renderFrame(1 / 60, performance.now() / 1000); updateHUD(1); } };
+window.__T = { ASSET_STATE, perfSample: d => perfSample(d), PERF, renderOne: (c) => renderOne(c, 1 / 60), buildKartMesh: (c, n, t) => buildKartMesh(c, n, t), setCourse: (c, t) => setCourse(c, t), POST, GLOW, addSlot: o => addSlot(o), frame(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) frameStep(step, performance.now()); }, get tvSlots() { return tvSlots; }, get PADC() { return PADC; }, tvStart: () => tvStart(), pauseAct: a => pauseAct(a), menuPoll: () => menuPoll(), G, Track, kartMeshes, camera, scene, renderer, tick, renderFrame, updateHUD, hostStart, IN, World, Net, showScreen, makeSnap, FEAT, run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) { tick(1 / fps); if (i > sec * fps - 40 && i % 2) renderFrame(2 / fps, performance.now() / 1000); } renderFrame(1 / 60, performance.now() / 1000); updateHUD(1); } };
 
 // ================= プレイヤー（1画面に最大4人） =================
 G.players = []; G.paused = false; G.pauseBy = null; G.menu = null; G.board = null; G.menuLock = 0;
@@ -3350,8 +3509,7 @@ function layoutHuds() {
   // 画面分割するほど、影と描画の解像度を下げて負荷を抑える
   const want = n >= 3 ? 1024 : n === 2 ? 1536 : 2048;
   if (HQ && sun.shadow.mapSize.x !== want) { sun.shadow.mapSize.set(want, want); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
-  const pr = Math.min(window.devicePixelRatio || 1, HQ ? (n >= 3 ? 1 : n === 2 ? 1.25 : 1.75) : 1);
-  if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); resize(); }
+  applyPR();
   G.players.forEach((P, i) => {
     const el = $('hudTpl').content.firstElementChild.cloneNode(true);
     const r = rects[i]; Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
