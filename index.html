@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CBカート">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <meta name="theme-color" content="#0b2a4a">
 <title>コーラルベイ・カート</title>
 <style>
@@ -102,31 +108,33 @@ table.res td.t{text-align:right;font-variant-numeric:tabular-nums}
 /* スマホのコントローラー画面 */
 #padscreen{position:fixed;inset:0;display:none;z-index:40;background:radial-gradient(ellipse at 50% 40%,#3a4049,#1b1e23 75%);touch-action:none;overflow:hidden}
 #padscreen.on{display:block}
-#padscreen .grip{position:absolute;bottom:-18vh;width:46vw;height:60vh;border-radius:50%;background:rgba(0,0,0,.18)}
-.pz{position:absolute;top:2.5vh;width:31vw;height:17vh;border-radius:6vh 6vh 3vh 3vh;background:linear-gradient(#4b525c,#2b3037);border:2px solid #5b636e;color:#e8edf3;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:6vh;letter-spacing:.05em;box-shadow:0 6px 0 #14171b}
-.pz.zl{left:3vw}.pz.zr{right:3vw}
-.pz small{font-size:2.6vh;margin-left:1.2vw;opacity:.75;font-weight:800}
+#padin{position:absolute;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);container-type:size;overflow:hidden}
+.iosHint{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;text-align:left}
+#padscreen .grip{position:absolute;bottom:-18cqh;width:46cqw;height:60cqh;border-radius:50%;background:rgba(0,0,0,.18)}
+.pz{position:absolute;top:2.5cqh;width:31cqw;height:17cqh;border-radius:6cqh 6cqh 3cqh 3cqh;background:linear-gradient(#4b525c,#2b3037);border:2px solid #5b636e;color:#e8edf3;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:6cqh;letter-spacing:.05em;box-shadow:0 6px 0 #14171b}
+.pz.zl{left:3cqw}.pz.zr{right:3cqw}
+.pz small{font-size:2.6cqh;margin-left:1.2cqw;opacity:.75;font-weight:800}
 .pbtn{position:absolute;border-radius:50%;background:linear-gradient(#4a5059,#2c3138);border:2px solid #5d6570;color:#e8edf3;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 5px 0 #14171b;touch-action:none}
 .pbtn.dim{opacity:.38}
 .pbtn.on,.pz.on{transform:translateY(3px);box-shadow:0 2px 0 #14171b;filter:brightness(1.35)}
-.pface{width:17vmin;height:17vmin;font-size:7vmin}
-.pface small{position:absolute;bottom:-4.2vmin;font-size:2.4vmin;white-space:nowrap;opacity:.8;font-weight:800}
+.pface{width:17cqmin;height:17cqmin;font-size:7cqmin}
+.pface small{position:absolute;bottom:-4.2cqmin;font-size:2.4cqmin;white-space:nowrap;opacity:.8;font-weight:800}
 .pface.a{background:linear-gradient(#ff8a3d,#d6560b);border-color:#ffb07a}
-.psmall{width:9vmin;height:9vmin;font-size:5.5vmin}
-#pStick{position:absolute;left:4vw;top:24vh;width:42vw;height:56vh}
-#pBase{position:absolute;left:50%;top:50%;width:36vmin;height:36vmin;margin:-18vmin 0 0 -18vmin;border-radius:50%;background:radial-gradient(circle,#171a1e 55%,#2a2f36);border:3px solid #4c535d}
-#pKnob{position:absolute;left:50%;top:50%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a727d,#3a4048);border:3px solid #7a838f;box-shadow:0 6px 10px rgba(0,0,0,.5)}
-.pdpad{position:absolute;left:33vw;top:70vh;width:19vmin;height:19vmin;opacity:.38}
+.psmall{width:9cqmin;height:9cqmin;font-size:5.5cqmin}
+#pStick{position:absolute;left:4cqw;top:24cqh;width:42cqw;height:56cqh}
+#pBase{position:absolute;left:50%;top:50%;width:36cqmin;height:36cqmin;margin:-18cqmin 0 0 -18cqmin;border-radius:50%;background:radial-gradient(circle,#171a1e 55%,#2a2f36);border:3px solid #4c535d}
+#pKnob{position:absolute;left:50%;top:50%;width:20cqmin;height:20cqmin;margin:-10cqmin 0 0 -10cqmin;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6a727d,#3a4048);border:3px solid #7a838f;box-shadow:0 6px 10px rgba(0,0,0,.5)}
+.pdpad{position:absolute;left:33cqw;top:70cqh;width:19cqmin;height:19cqmin;opacity:.38}
 .pdpad i{position:absolute;background:#3a4048;border:2px solid #5d6570;border-radius:6px}
 .pdpad i:nth-child(1){left:33%;top:0;width:34%;height:100%}.pdpad i:nth-child(2){top:33%;left:0;height:34%;width:100%}
-.prstick{position:absolute;left:58vw;top:68vh;width:20vmin;height:20vmin;border-radius:50%;background:radial-gradient(circle,#3a4048 45%,#171a1e 47%);border:3px solid #4c535d;opacity:.38}
-.pbar{position:absolute;left:50%;top:3.5vh;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.6vh;color:#fff;text-align:center;pointer-events:none}
-.pbadge{font-weight:900;font-style:italic;font-size:5vh;padding:.2vh 2.4vw;border-radius:2vh;background:#555;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
-#pStatus{font-size:2.6vh;font-weight:800;opacity:.9;max-width:30vw}
-.phint{position:absolute;left:0;right:0;bottom:2vh;text-align:center;color:#cfd6df;font-size:2.3vh;font-weight:700;opacity:.75;pointer-events:none}
-.pover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:rgba(5,10,20,.86);z-index:5;color:#fff;text-align:center;padding:4vh}
+.prstick{position:absolute;left:58cqw;top:68cqh;width:20cqmin;height:20cqmin;border-radius:50%;background:radial-gradient(circle,#3a4048 45%,#171a1e 47%);border:3px solid #4c535d;opacity:.38}
+.pbar{position:absolute;left:50%;top:3.5cqh;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.6cqh;color:#fff;text-align:center;pointer-events:none}
+.pbadge{font-weight:900;font-style:italic;font-size:5cqh;padding:.2cqh 2.4cqw;border-radius:2cqh;background:#555;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+#pStatus{font-size:2.6cqh;font-weight:800;opacity:.9;max-width:30cqw}
+.phint{position:absolute;left:0;right:0;bottom:2cqh;text-align:center;color:#cfd6df;font-size:2.3cqh;font-weight:700;opacity:.75;pointer-events:none}
+.pover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2cqh;background:rgba(5,10,20,.86);z-index:5;color:#fff;text-align:center;padding:4cqh}
 .pover.on{display:flex}
-.pover .btn{min-width:46vw;font-size:4.4vh;padding:2vh 3vw}
+.pover .btn{min-width:46cqw;font-size:4.4cqh;padding:2cqh 3cqw}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:30;background:#0b2a4a;font-weight:800}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
@@ -237,28 +245,33 @@ table.res td.t{text-align:right;font-variant-numeric:tabular-nums}
     <button class="btn" id="pjGo">コントローラーとして接続</button>
     <div class="err" id="pjErr"></div>
     <div class="small">パソコンの画面に出ている4桁のコードを入れてください。接続したらスマホを横向きにして使います。</div>
+    <div class="iosHint" id="iosHint" style="display:none"><b>📲 アプリのように全画面で使うには（iPhone）</b><br>
+      1. Safariの「…」（または共有ボタン）→「共有」→「ホーム画面に追加」<br>
+      2. 「Webアプリとして開く」がオンのまま「追加」<br>
+      3. ホーム画面の「CBカート」から開いて、番号を入れて接続<br>
+      <span style="opacity:.75">（ホーム画面から開くと、Safariのバーが消えてコントローラーだけになります）</span></div>
     <button class="btn gray" id="pjBack">タイトルにもどる</button>
   </div>
 </div>
-<div id="padscreen">
-  <div class="grip" style="left:-8vw"></div><div class="grip" style="right:-8vw"></div>
+<div id="padscreen"><div id="padin">
+  <div class="grip" style="left:-8cqw"></div><div class="grip" style="right:-8cqw"></div>
   <div class="pz zl" data-k="zl">ZL<small>アイテム</small></div>
   <div class="pz zr" data-k="zr">ZR<small>ドリフト</small></div>
   <div class="pbar"><div class="pbadge" id="pBadge">P?</div><div id="pStatus">接続中…</div></div>
   <div id="pStick"><div id="pBase"></div><div id="pKnob"></div></div>
   <div class="pdpad"><i></i><i></i></div>
   <div class="prstick"></div>
-  <div class="pbtn psmall dim" data-k="minus" style="left:39vw;top:27vh">−</div>
-  <div class="pbtn psmall" data-k="p" style="left:56vw;top:27vh">＋</div>
-  <div class="pbtn pface dim" data-k="x" style="left:74vw;top:22vh">X</div>
-  <div class="pbtn pface dim" data-k="y" style="left:63vw;top:42vh">Y</div>
-  <div class="pbtn pface a" data-k="a" style="left:85vw;top:42vh">A<small>アクセル</small></div>
-  <div class="pbtn pface" data-k="b" style="left:74vw;top:62vh">B<small>後ろを見る</small></div>
+  <div class="pbtn psmall dim" data-k="minus" style="left:39cqw;top:27cqh">−</div>
+  <div class="pbtn psmall" data-k="p" style="left:56cqw;top:27cqh">＋</div>
+  <div class="pbtn pface dim" data-k="x" style="left:74cqw;top:22cqh">X</div>
+  <div class="pbtn pface dim" data-k="y" style="left:63cqw;top:42cqh">Y</div>
+  <div class="pbtn pface a" data-k="a" style="left:85cqw;top:42cqh">A<small>アクセル</small></div>
+  <div class="pbtn pface" data-k="b" style="left:74cqw;top:62cqh">B<small>後ろを見る</small></div>
   <div class="phint">＋＝ポーズ　　ハンドル＝左スティック</div>
-  <div class="pover" id="pPause"><div style="font-size:5vh;font-weight:900">ポーズ中</div><div id="pPauseBtns" style="display:flex;flex-direction:column;gap:1.6vh"></div></div>
+  <div class="pover" id="pPause"><div style="font-size:5cqh;font-weight:900">ポーズ中</div><div id="pPauseBtns" style="display:flex;flex-direction:column;gap:1.6cqh"></div></div>
   <div class="pover" id="pMsg"></div>
-  <div class="pover" id="pRotate" style="z-index:9"><div style="font-size:6vw;font-weight:900">スマホを横向きにしてください</div></div>
-</div>
+  <div class="pover" id="pRotate" style="z-index:9"><div style="font-size:6cqw;font-weight:900">スマホを横向きにしてください</div></div>
+</div></div>
 <div id="hud"></div>
 <template id="hudTpl"><div class="hudv"><canvas class="ink"></canvas><div class="lap"></div><div class="coins"></div><canvas class="map" width="220" height="220"></canvas><div class="items"><div class="slot s0"></div><div class="slot s2 s1"></div></div><div class="timer"></div><div class="rank"></div><div class="pname"></div><div class="center"></div><div class="toast"></div><div class="back">後ろを見ています</div></div></template>
 <div id="flash"></div>
@@ -2329,12 +2342,12 @@ function tvHost() {
   if (!window.Peer) { $('titleErr').textContent = '通信ライブラリを読み込めませんでした。ネット接続を確認してください'; return; }
   $('titleErr').textContent = '準備中…';
   Net.close(); tvSlots = [];
-  const code = String(1000 + Math.floor(Math.random() * 9000));
+  const saved = store('cbk_tvcode'), code = (!tvHost.fresh && saved && /^\d{4}$/.test(saved)) ? saved : String(1000 + Math.floor(Math.random() * 9000));
   const peer = new Peer(PEER_PREFIX + code, Net.opts());
   Net.peer = peer;
-  peer.on('open', () => { G.role = 'tv'; Net.code = code; $('titleErr').textContent = ''; tvToLobby(); drawQR(); });
+  peer.on('open', () => { store('cbk_tvcode', code); tvHost.fresh = false; G.role = 'tv'; Net.code = code; $('titleErr').textContent = ''; tvToLobby(); drawQR(); });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') { tvHost(); return; }
+    if (e.type === 'unavailable-id') { tvHost.fresh = true; tvHost(); return; } // 前回の番号が使えなければ新しい番号に
     if (G.role === 'tv') { if (e.type !== 'peer-unavailable') $('tvErr').textContent = peerErrText(e.type); } else $('titleErr').textContent = 'ゲーム画面を開けませんでした。' + peerErrText(e.type);
   });
   peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) { } });
@@ -2549,7 +2562,7 @@ function padJoin(code, name, attempt) {
 }
 function padOnData(d) {
   if (!d || typeof d !== 'object') return;
-  if (d.t === 'pok') { G.role = 'pad'; showPadScreen(); padApplyStatus(Object.assign({ ph: 'lobby' }, d)); }
+  if (d.t === 'pok') { store('cbk_padcode', PADC.code); G.role = 'pad'; showPadScreen(); padApplyStatus(Object.assign({ ph: 'lobby' }, d)); }
   else if (d.t === 'pdeny' || d.t === 'deny') { $('pjErr').textContent = d.why; Net.close(); }
   else if (d.t === 'pst') padApplyStatus(d);
   else if (d.t === 'vib') { try { navigator.vibrate && navigator.vibrate(d.ms); } catch (e) { } }
@@ -2661,6 +2674,15 @@ function goFull() {
   for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
   document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 })();
+
+// ---- ホーム画面アプリとして開いたとき／iPhoneのSafariで開いたとき ----
+const IS_STANDALONE = (navigator.standalone === true) || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+const IS_IOS = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 600);
+$('iosHint').style.display = (IS_IOS && !IS_STANDALONE) ? '' : 'none';
+if (IS_STANDALONE && !Q.get('pad')) {
+  showScreen('padjoin'); $('pjName').value = store('cbk_name') || ''; $('pjCode').value = store('cbk_padcode') || '';
+  $('pjErr').textContent = 'パソコンの画面に出ている4桁を入れて「コントローラーとして接続」を押してください';
+}
 
 </script>
 </body>
