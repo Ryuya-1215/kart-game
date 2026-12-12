@@ -8,6 +8,9 @@
 <title>コーラルベイ・カート</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+#padscreen,#padscreen *{touch-action:none}
+#ctrl,#ctrl *{touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#0b2a4a;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;color:#fff;touch-action:none;overscroll-behavior:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 20%,rgba(30,110,170,.85),rgba(6,24,48,.96));z-index:20;overflow:auto}
@@ -2635,6 +2638,28 @@ function goFull() {
   $('envWarn').textContent = warn.join(' ');
   const phone = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
   if (phone) { const pc = $('cardPc'), ph = $('cardPhone'); pc.parentNode.insertBefore(ph, pc); }
+})();
+
+// ---- スマホでの意図しない拡大を防ぐ（iPhoneは拡大禁止の指定を無視するため、タッチ操作側で止める） ----
+(() => {
+  const gameTouch = e => { const t = e.target; return !!(t && t.closest && (t.closest('#padscreen') || t.closest('#ctrl'))); };
+  // コントローラー・レース中は、タッチをブラウザの拡大やスクロールに使わせない（ボタンの反応はそのまま）
+  document.addEventListener('touchstart', e => {
+    if (gameTouch(e) || e.touches.length > 1) { if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  document.addEventListener('touchmove', e => {
+    if (gameTouch(e) || e.touches.length > 1 || (e.scale && e.scale !== 1)) { if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  // ダブルタップでの拡大を止める（入力欄は除く）
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now(), tag = (e.target && e.target.tagName) || '';
+    if ((gameTouch(e) || now - lastEnd < 350) && tag !== 'INPUT' && tag !== 'SELECT' && e.cancelable) e.preventDefault();
+    lastEnd = now;
+  }, { passive: false });
+  // iPhoneの2本指ピンチ
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 })();
 
 </script>
