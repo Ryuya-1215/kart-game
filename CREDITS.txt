@@ -1,0 +1,14 @@
+このフォルダの素材は「Free Game 3D Assets」（https://3d.freegameui.net/）のものです。
+ライセンス：CC0 1.0（商用利用可・クレジット不要・改変可）
+※提供元によると、素材は生成AIで作られています。ストア等で公開する場合はその旨を申告してください。
+
+使用した素材（ゲーム用に1024px等へ縮小・圧縮して使用）
+- asphalt_*      : asphalt-weathered-neutral（古びたアスファルト・無彩色）
+- turf_*         : ground-artificial-turf-pile-green-polyethylene-close-pile（緑の人工芝）
+- grass_*        : ground-grass-patchy-dry-litter-green（枯れ草まじりのまだら芝）
+- concrete_*     : ground-concrete-broom-finish（刷毛引き仕上げコンクリート）
+- rock_*         : stone-rock-face-streaked-gray-tan（灰色とタン色の縞のある岩肌）
+- sand_*         : ground-sand-beach-compacted-muted-brown-ripple-creases（締まった砂浜）
+- sky.jpg        : realistic-day-ocean（写実・昼・穏やかな外洋）
+- skid.png       : tire-skid-mark-single-curved-swerve（タイヤスキッド痕）
+- crack.png      : asphalt-wear-crack-oil（アスファルトの擦れ・ひび・油染み）
