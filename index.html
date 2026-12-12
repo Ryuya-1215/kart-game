@@ -39,6 +39,17 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .row>*{flex:1}
 input.txt{font-family:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;width:100%;-webkit-user-select:text;user-select:text}
 input.code{text-align:center;letter-spacing:.4em;font-weight:900;font-size:24px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.vbtn{font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 4px 6px;border-radius:12px;border:2px solid transparent;background:rgba(0,0,0,.3);color:#fff;font-weight:800;font-size:12px;cursor:pointer}
+.vbtn img{width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:8px;background:#1d2b44}
+.vbtn.on{border-color:#ff7a1a;background:rgba(255,122,26,.25)}
+#pCar{position:absolute;left:31cqw;top:11cqh;width:38cqw;height:38cqh;display:none;align-items:center;gap:1cqw;z-index:4}
+#pCar.on{display:flex}
+.pcarm{flex:1;display:flex;flex-direction:column;align-items:center;gap:.6cqh;background:rgba(0,0,0,.35);border-radius:2cqh;padding:1cqh}
+.pcarm img{width:100%;height:24cqh;object-fit:contain;border-radius:1.4cqh;background:#1d2b44}
+#pCarName{font-weight:900;font-size:3.2cqh}
+.pcarr{width:7cqw;height:16cqh;border:0;border-radius:2cqh;background:rgba(255,255,255,.18);color:#fff;font-size:4.5cqh;font-weight:900}
+.slotrow img.vic{height:28px;border-radius:6px;margin-left:auto}
 .cpick{display:flex;flex-direction:column;gap:8px}
 .cprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .cprow>span{font-weight:900;font-size:14px;min-width:3.5em}
@@ -169,6 +180,11 @@ table.res td.t{text-align:right;font-variant-numeric:tabular-nums}
     <div class="row"><input id="padCode" class="txt code" inputmode="numeric" maxlength="4" placeholder="0000"><button class="btn blue" id="bPad" style="flex:0 0 auto">コントローラーとして接続</button></div>
   </div>
   <div class="card">
+    <div style="font-weight:900;font-size:15px">乗り物（1人で遊ぶ・部屋モード用）</div>
+    <div class="vgrid" id="carPick"></div>
+    <div class="small">パソコン画面モードでは、各自のスマホで選びます。</div>
+  </div>
+  <div class="card">
     <div class="cpick">
       <div class="cprow"><span>コース</span><div class="seg" data-k="course"><button data-v="bay">コーラルベイ</button><button data-v="city">ネオンシティ</button></div></div>
       <div class="cprow"><span>時間帯</span><div class="seg" data-k="tod"><button data-v="day">昼</button><button data-v="evening">夕方</button><button data-v="night">夜</button></div></div>
@@ -286,6 +302,7 @@ table.res td.t{text-align:right;font-variant-numeric:tabular-nums}
   <div class="pbtn pface a" data-k="a" style="left:85cqw;top:42cqh">A<small>アクセル</small></div>
   <div class="pbtn pface" data-k="b" style="left:74cqw;top:62cqh">B<small>後ろを見る</small></div>
   <div class="phint">＋＝ポーズ　　ハンドル＝左スティック</div>
+  <div id="pCar"><button class="pcarr" data-d="-1">◀</button><div class="pcarm"><img id="pCarImg" alt=""><div id="pCarName">乗り物</div></div><button class="pcarr" data-d="1">▶</button></div>
   <div class="pover" id="pPause"><div style="font-size:5cqh;font-weight:900">ポーズ中</div><div id="pPauseBtns" style="display:flex;flex-direction:column;gap:1.6cqh"></div></div>
   <div class="pover" id="pMsg"></div>
   <div class="pover" id="pRotate" style="z-index:9"><div style="font-size:6cqw;font-weight:900">スマホを横向きにしてください</div></div>
@@ -1591,18 +1608,32 @@ function smallIconMesh(type) {
 // ---- アイテムボックス（虹色に光る大きな球＋中で回る星）・コイン ----
 const BOX_U = { time: { value: 0 } };
 const BOX_ORB_M = new THREE.ShaderMaterial({
-  uniforms: BOX_U, transparent: true, depthWrite: false,
-  vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
-    void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vP = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
-  fragmentShader: `uniform float time; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-    vec3 hsv(float h){ vec3 k = clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0); return k; }
-    void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); f = pow(f, 1.6);
-      vec3 rb = hsv(fract(time*0.25 + vP.y*0.35 + atan(vP.z, vP.x)*0.16));
-      float band = 0.5 + 0.5*sin(vP.y*7.0 - time*3.0);
-      vec3 c = mix(vec3(1.0), rb, 0.75) * (0.55 + 1.3*f) + vec3(0.25)*band*f;
-      gl_FragColor = vec4(c, 0.16 + 0.8*f); }`,
+  uniforms: BOX_U, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vON;
+    void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vP = position; vON = normal; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `uniform float time; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vON;
+    vec3 hsv(float h){ return clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0); }
+    void main(){
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      float ndv = abs(dot(n, normalize(vV))), f = pow(1.0 - ndv, 1.4);
+      // 面ごとに少しずつ違う虹色（シャボン玉のような薄膜の色）
+      float h = fract(time * 0.18 + dot(vON, vec3(0.31, 0.57, 0.23)) * 0.9 + ndv * 0.6);
+      vec3 film = hsv(h);
+      // 面を斜めに走る光の帯
+      float sweep = smoothstep(0.92, 1.0, sin(vP.y * 2.2 + vP.x * 1.3 - time * 2.4) * 0.5 + 0.5);
+      vec3 c = mix(vec3(0.85, 0.95, 1.0), film, 0.82) * (0.45 + 1.5 * f) + vec3(1.0) * sweep * 0.9;
+      float a = 0.2 + 0.72 * f + sweep * 0.35;
+      gl_FragColor = vec4(c, clamp(a, 0.0, 0.95)); }`,
 });
-const BOX_ORB_G = new THREE.SphereGeometry(1.3, 40, 28);
+// 六角柱の結晶（上下がとがった形）。面がはっきり見えるように平らな法線にする
+const BOX_ORB_G = (() => {
+  const pts = [[0, -1.75], [0.62, -1.15], [1.18, -0.42], [1.18, 0.42], [0.62, 1.15], [0, 1.75]].map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(pts, 6).toNonIndexed(); g.computeVertexNormals(); return g;
+})();
+const BOX_EDGE_G = new THREE.EdgesGeometry(BOX_ORB_G, 10);
+const BOX_EDGE_M = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+const BOX_CORE_M = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+const BOX_CORE_G = new THREE.SphereGeometry(0.75, 20, 14);
 const BOX_STAR_G = (() => {
   const sh = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.28 : 0.68, a = i / 10 * Math.PI * 2 + Math.PI / 2; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
@@ -1612,15 +1643,17 @@ const BOX_STAR_G = (() => {
 const BOX_STAR_M = new THREE.MeshStandardMaterial({ color: '#ffd54f', emissive: '#ffb300', emissiveIntensity: 0.9, metalness: 0.8, roughness: 0.25 });
 const BOX_RING_M = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 const BOX_RING_G = new THREE.RingGeometry(1.2, 1.75, 40).rotateX(-Math.PI / 2);
-for (const g of [BOX_ORB_G, BOX_STAR_G, BOX_RING_G]) g.userData.cached = true;
-for (const m of [BOX_ORB_M, BOX_STAR_M, BOX_RING_M]) m.userData.keep = true;
+for (const g of [BOX_ORB_G, BOX_STAR_G, BOX_RING_G, BOX_EDGE_G, BOX_CORE_G]) g.userData.cached = true;
+for (const m of [BOX_ORB_M, BOX_STAR_M, BOX_RING_M, BOX_EDGE_M, BOX_CORE_M]) m.userData.keep = true;
 let boxMeshes = [], coinMeshes = [];
 function buildPickups() {
   for (const m of boxMeshes) scene.remove(m); for (const m of coinMeshes) scene.remove(m);
   boxMeshes = G.boxes.map((b, i) => {
     const grp = new THREE.Group();
-    const orb = new THREE.Mesh(BOX_ORB_G, BOX_ORB_M); orb.position.y = 1.85; orb.renderOrder = 2;
-    const star = new THREE.Mesh(BOX_STAR_G, BOX_STAR_M); star.position.y = 1.85; star.castShadow = HQ;
+    const orb = new THREE.Mesh(BOX_ORB_G, BOX_ORB_M); orb.position.y = 2.1; orb.renderOrder = 3;
+    orb.add(new THREE.LineSegments(BOX_EDGE_G, BOX_EDGE_M));
+    const core = new THREE.Mesh(BOX_CORE_G, BOX_CORE_M); orb.add(core); core.renderOrder = 2;
+    const star = new THREE.Mesh(BOX_STAR_G, BOX_STAR_M); star.position.y = 2.1; star.scale.setScalar(1.15); star.castShadow = HQ;
     const ring = new THREE.Mesh(BOX_RING_G, BOX_RING_M); ring.position.y = 0.08;
     grp.add(ring, star, orb);
     Track.world(b.s, b.d, 0, grp.position); Track.frame(b.s, _t, _n, _u); grp.quaternion.setFromUnitVectors(_a.set(0, 1, 0), _u);
@@ -1635,12 +1668,13 @@ function animatePickups(now) {
   G.boxes.forEach((b, i) => {
     const m = boxMeshes[i]; if (!m) return; m.visible = b.on; if (!b.on) return;
     const u = m.userData, bob = Math.sin(now * 2 + u.ph) * 0.18;
-    u.orb.position.y = u.star.position.y = 1.85 + bob;
+    u.orb.position.y = u.star.position.y = 2.1 + bob;
     u.star.rotation.set(Math.sin(now + u.ph) * 0.3, now * 2.2 + u.ph, 0);
+    u.orb.rotation.set(Math.sin(now * 0.9 + u.ph) * 0.12, -now * 0.9 + u.ph, 0);
     const p = 1 + Math.sin(now * 3 + u.ph) * 0.04; u.orb.scale.setScalar(p);
     u.ring.scale.setScalar(1 + ((now * 0.8 + u.ph) % 1) * 0.5);
   });
-  BOX_RING_M.opacity = 0.35 + Math.sin(now * 4) * 0.15;
+  BOX_RING_M.opacity = 0.35 + Math.sin(now * 4) * 0.15; BOX_CORE_M.opacity = (CUR_TOD === 'night' ? 0.22 : 0.4) + Math.sin(now * 5) * 0.1;
   G.coins.forEach((c, i) => { const m = coinMeshes[i]; if (!m) return; m.visible = c.on; m.rotation.y = now * 3; });
 }
 
@@ -1897,7 +1931,7 @@ function carLightMats() {
 
 const TOD_SET = {
   day: {
-    sun: [-0.42, 0.72, 0.55], sunCol: '#fff0d6', sunI: 2.7, hemiSky: '#d6ecff', hemiGround: '#55704a', hemiI: 0.55,
+    sun: [-0.42, 0.72, 0.55], sunCol: '#fff1dc', sunI: 3.0, hemiSky: '#e4ebf2', hemiGround: '#6b6a5e', hemiI: 0.6,
     fog: '#aad4fa', fogNear: 260, fogFar: 1250, exposure: 1.0, photo: true,
     sky: { top: '#2a74cf', hor: '#cfeaff', bot: '#8fc8ea', sunCol: '#fff2dc', sunDisk: 1, sunGlow: 0.4, cloudAmt: 0.45, cloudCol: '#ffffff', cloudShade: '#9fb3c8', stars: 0, moon: 0 },
     post: { bloom: 0.22, radius: 0.4, thr: 1.0, sat: 1.08, con: 1.06, gain: [1, 1, 1], lift: [0, 0, 0.004], vig: 0.28 },
@@ -1947,13 +1981,15 @@ function applyTOD(id) {
   if (ENV_RT) { ENV_RT.dispose(); ENV_RT = null; }
   if (T.photo && SKY_PHOTO) {
     scene.background = SKY_PHOTO; skyMesh.visible = false;
-    const pm = new THREE.PMREMGenerator(renderer); ENV_RT = pm.fromEquirectangular(SKY_PHOTO); pm.dispose();
+    if (city) { // 街：空の写真の下半分は海なので、映り込みは空＋灰色の地面で作る
+      skyMesh.visible = true; ENV_RT = makeEnvFromSky('#8f8a80'); skyMesh.visible = false;
+    } else { const pm = new THREE.PMREMGenerator(renderer); ENV_RT = pm.fromEquirectangular(SKY_PHOTO); pm.dispose(); }
   } else {
     scene.background = null; skyMesh.visible = true;
     ENV_RT = makeEnvFromSky(id === 'night' ? '#0a0b12' : id === 'evening' ? '#3c2c2c' : '#4c6b52');
   }
   scene.environment = ENV_RT.texture;
-  scene.environmentIntensity = id === 'night' ? 0.55 : id === 'evening' ? 0.85 : 1;
+  scene.environmentIntensity = (id === 'night' ? 0.55 : id === 'evening' ? 0.8 : 0.62) * (city ? 0.9 : 1.15);
   renderer.toneMappingExposure = 1.05 * T.exposure;
   if (BAY_SEA) { BAY_SEA.color.set(id === 'night' ? '#061226' : id === 'evening' ? '#24426a' : '#1d6fae'); BAY_SEA.fog = id !== 'day'; BAY_SEA.roughness = id === 'day' ? 0.12 : 0.08; BAY_SEA.needsUpdate = true; }
   NIGHT_SPOT.intensity = T.spot * 70; NIGHT_SPOT.visible = T.spot > 0;
@@ -2127,7 +2163,80 @@ if (Q.has('fps')) { PERF.el = document.createElement('div'); Object.assign(PERF.
 // ================= 街コースの景色（建物・高架鉄道と駅・モール・運河・電柱など） =================
 // 看板の文字・駅名・店名はすべて架空・一般名詞。実在の店や会社のロゴは使わない。
 const CITY_TEX = {};
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 let WATER_N = null;
+// 実在の東京の街並みを再現した3Dモデル（Free Game 3D Assets・CC0）。前面は +Z 向き
+// w: 幅(x) d: 奥行き(z) h: 高さ、ox/oz: モデルの最小x/最小z
+const BMODELS = {
+  zakkyo: { w: 12.0, d: 15.0, h: 20.5, ox: 0, oz: -14.0, low: true },
+  office: { w: 20.0, d: 16.7, h: 33.9, ox: -0.3, oz: -14.8, low: true },
+  apartment: { w: 27.1, d: 12.2, h: 15.1, ox: 0, oz: -10.1, low: true },
+  corner: { w: 33.1, d: 11.1, h: 17.5, ox: -0.3, oz: -10.8, low: true },
+  shibuya: { w: 9.0, d: 13.4, h: 26.5, ox: 0, oz: -12.0, low: true },
+  kabukicho: { w: 10.6, d: 11.2, h: 20.7, ox: 0, oz: -10.0, low: true },
+  konbini: { w: 31.7, d: 28.4, h: 6.0, ox: -10.5, oz: -20.5, low: true, rare: true },
+  shophouse: { w: 13.7, d: 10.2, h: 8.9, ox: 0, oz: -9.7, low: true },
+  bizhotel: { w: 10.4, d: 22.8, h: 34.0, ox: -5.2, oz: -10.7, low: true },
+  danchi: { w: 48.2, d: 10.9, h: 14.7, ox: -0.1, oz: -9.6, low: true, rare: true },
+  depato: { w: 48.6, d: 39.4, h: 46.3, ox: -24.3, oz: -18.3, tower: true },
+  glasstower: { w: 48.4, d: 45.7, h: 170, ox: -24.2, oz: -21.2, tower: true },
+  gridtower: { w: 58.0, d: 48.0, h: 160.3, ox: -29.0, oz: -22.0, tower: true },
+  hoteltower: { w: 48.2, d: 32.6, h: 106.2, ox: -24.1, oz: -13.0, tower: true },
+  condo: { w: 38.4, d: 43.7, h: 117.6, ox: -1.7, oz: -36.7, tower: true },
+  podium: { w: 43.3, d: 39.0, h: 148.4, ox: -21.6, oz: -18.6, tower: true },
+};
+const LOW_KEYS = Object.keys(BMODELS).filter(k => BMODELS[k].low), TOWER_KEYS = Object.keys(BMODELS).filter(k => BMODELS[k].tower);
+const GLTF_CACHE = {};
+// 見えていない建物（カメラの後ろ・遠く）は描かない
+let MODEL_SETS = [], CULL_T = 0;
+function cullModels(cams) {
+  MODEL_SETS = MODEL_SETS.filter(st => st.root.parent);
+  if (!MODEL_SETS.length || (CULL_T++ % 4)) return;
+  const C = cams.map(c => { const f = new THREE.Vector3(); c.getWorldDirection(f); f.y = 0; f.normalize(); return { x: c.position.x, z: c.position.z, fx: f.x, fz: f.z }; });
+  for (const st of MODEL_SETS) {
+    const far = st.h > 60 ? 1400 : 520, vis = [];
+    st.pos.forEach(([x, z], i) => {
+      for (const c of C) { const dx = x - c.x, dz = z - c.z, d2 = dx * dx + dz * dz; if (d2 > far * far) continue; const fwd = dx * c.fx + dz * c.fz; if (fwd > -st.r - 25 || d2 < (st.r + 30) ** 2) { vis.push(i); break; } }
+    });
+    for (const { im, all } of st.meshes) { vis.forEach((i, k) => im.setMatrixAt(k, all[i])); im.count = vis.length; im.instanceMatrix.needsUpdate = true; }
+  }
+}
+function loadModel(key) {
+  if (GLTF_CACHE[key]) return GLTF_CACHE[key];
+  const loader = new GLTFLoader(), dirs = ['models/', 'assets/', ''];
+  return GLTF_CACHE[key] = new Promise(res => {
+    const tryAt = i => { if (i >= dirs.length) return res(null); loader.load(dirs[i] + key + '.glb', g => res(g.scene), undefined, () => tryAt(i + 1)); };
+    tryAt(0);
+  });
+}
+// 置き場所のリストに、モデルを並べる（材質ごとにまとめて描く）
+function placeModels(root, key, list, shadow, onDone) {
+  if (!list.length) return;
+  loadModel(key).then(sc => {
+    if (!sc || !root.parent) { onDone && onDone(false); return; }
+    sc.updateMatrixWorld(true);
+    const D = BMODELS[key], off = new THREE.Matrix4().makeTranslation(-(D.ox + D.w / 2), 0, -(D.oz + D.d / 2));
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+    const places = list.map(([x, z, yaw]) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0.08, z), q.setFromAxisAngle(up, yaw).clone(), one).multiply(off));
+    const set = { root, pos: list.map(([x, z]) => [x, z]), r: Math.hypot(D.w, D.d) / 2 + 4, h: D.h, meshes: [] };
+    sc.traverse(o => {
+      if (!o.isMesh) return;
+      const mat = o.material; o.geometry.userData.cached = true; if (mat) mat.userData.keep = true;
+      if (mat && /glass|window/i.test(mat.name) && !mat.userData.nightSet) { // 夜は窓に明かり
+        mat.userData.nightSet = true; mat.userData.keep = true; mat.emissive = new THREE.Color('#ffd9a0');
+        if (!mat.emissiveMap && mat.map) mat.emissiveMap = null;
+        glow(mat, { day: 0, evening: 0.18, night: 0.55 }, 'emissiveIntensity', 1);
+      }
+      const im = new THREE.InstancedMesh(o.geometry, mat, places.length);
+      const all = places.map(P => new THREE.Matrix4().multiplyMatrices(P, o.matrixWorld));
+      all.forEach((m, i) => im.setMatrixAt(i, m));
+      im.castShadow = shadow && HQ; im.receiveShadow = true; im.frustumCulled = false; root.add(im);
+      set.meshes.push({ im, all });
+    });
+    MODEL_SETS.push(set);
+    onDone && onDone(true);
+  });
+}
 const CANAL = { x0: 282, x1: 338, y: -6 };
 const RAIL_X = -45, RAIL_Y = 9.2;
 function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
@@ -2186,7 +2295,7 @@ function facadeTextures(style) {
       g.fillStyle = `hsl(36,${rand(18, 26)}%,${rand(64, 70)}%)`; g.fillRect(x, y, B, B);
       g.strokeStyle = 'rgba(80,60,40,.25)'; g.lineWidth = 1; for (let yy = 0; yy < B; yy += 10) { g.beginPath(); g.moveTo(x, y + yy); g.lineTo(x + B, y + yy); g.stroke(); }
       g.fillStyle = '#3a3f46'; g.fillRect(x + 10, y + 26, B - 20, B - 50);
-      if (Math.random() < 0.2 && fy > 0) {
+      if (Math.random() < 0.05 && fy > 0) {
         const hue = pick([0, 30, 55, 120, 200, 280, 330]), word = pick(['カラオケ', '居酒屋', '英会話', 'BAR', 'ダーツ', '整体', 'ネイル', '囲碁', 'カフェ', '書道']);
         g.fillStyle = `hsl(${hue},75%,45%)`; g.fillRect(x + 10, y + 26, B - 20, B - 50);
         g.fillStyle = '#fff'; g.font = `900 ${word.length > 3 ? 18 : 24}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, x + B / 2, y + B / 2 - 2);
@@ -2408,7 +2517,7 @@ function buildCityScenery() {
   applyPBR(roofM, 'concrete', 0, { repeat: [1, 1], color: '#8d8981' });
   const WB = fac.map(() => GeoBuf()), WBF = fac.map(() => GeoBuf()), RB = GeoBuf(), RBF = GeoBuf();
   const tp = []; for (let i = 0; i < Track.N; i += 24) tp.push([Track.P[i * 3], Track.P[i * 3 + 2]]);
-  const nearTrack = (x, z) => { for (const [a, b] of tp) if ((a - x) ** 2 + (b - z) ** 2 < 95 * 95) return true; return false; };
+  const nearTrack = (x, z, r = 95) => { for (const [a, b] of tp) if ((a - x) ** 2 + (b - z) ** 2 < r * r) return true; return false; };
   const shop = shopTextures();
   const shopM = glow(new THREE.MeshStandardMaterial({ map: shop.map, emissiveMap: shop.emissiveMap, emissive: '#ffffff', emissiveIntensity: 1.3, roughness: 0.5 }), { day: 0.08, evening: 0.6, night: 1 });
   const SB = GeoBuf();
@@ -2417,7 +2526,10 @@ function buildCityScenery() {
   const vends = []; // 自販機 [x, z, yaw]
   const tileW = FACADE.bayW * 8, tileH = FACADE.floorH * 8;
   const PB = GeoBuf(), AOB = GeoBuf();
-  const building = (cx, cz, yaw, w, d, h, style, front) => {
+  const MODEL_PLACES = {}; // key -> [[x, z, yaw]]
+  const PH = { WB: fac.map(() => GeoBuf()), RB: GeoBuf() }, SHB = GeoBuf(); // SHB: 影だけを落とす箱 // モデルが読み込めるまでの仮の箱
+  const building = (cx, cz, yaw, w, d, h, style, front, model) => {
+    if (model) { const mk = model; (MODEL_PLACES[mk] = MODEL_PLACES[mk] || []).push([cx, cz, yaw]); if (front || nearTrack(cx, cz, 70)) gbBox(SHB, SHB, cx, cz, yaw, w * 0.97, d * 0.97, 0, h * 0.97, 0, 0, 10, 10); gbBox(PH.WB[style], PH.RB, cx, cz, yaw, w, d, 0, h, 0, 0, FACADE.bayW * 8, FACADE.floorH * 8); return; }
     const nr = front || nearTrack(cx, cz), WB_ = nr ? WB : WBF, RB_ = nr ? RB : RBF;
     const uo = Math.floor(rand(0, 8)) * FACADE.bayW, vo = Math.floor(rand(0, 8)) * FACADE.floorH;
     const y0 = front ? 4.6 : 0;
@@ -2462,7 +2574,10 @@ function buildCityScenery() {
   for (const sd of [1, -1]) {
     let s = rand(0, 10);
     while (s < Track.L) {
-      const w = rand(12, 26), dep = rand(14, 26);
+      const ground = Track.world(s, 0, 0, _c).y < 1.5;
+      let key = ground && Math.random() < 0.85 ? pick(LOW_KEYS) : null;
+      if (key && BMODELS[key].rare && Math.random() < 0.6) key = pick(LOW_KEYS.filter(k => !BMODELS[k].rare));
+      const w = key ? BMODELS[key].w : rand(12, 26), dep = key ? BMODELS[key].d : rand(14, 26);
       const sm = s + w / 2;
       if (Track.inAnti(sm) || Track.inGap(sm)) { s += 12; continue; }
       const wall = sd > 0 ? Track.wl(sm) : Track.wr(sm);
@@ -2472,10 +2587,10 @@ function buildCityScenery() {
       _b.copy(_n).multiplyScalar(-sd); const yaw = Math.atan2(_b.x, _b.z);
       if (rectFree(_a.x, _a.z, yaw, w, dep)) {
         rectMark(_a.x, _a.z, yaw, w, dep);
-        const r = Math.random(), h = r < 0.12 ? rand(45, 85) : r < 0.55 ? rand(10, 22) : rand(20, 42);
-        building(_a.x, _a.z, yaw, w, dep, h, Math.floor(rand(0, 5)), Track.world(sm, 0, 0, _c).y < 1.5);
+        const r = Math.random(), h = key ? BMODELS[key].h : r < 0.12 ? rand(45, 85) : r < 0.55 ? rand(10, 22) : rand(20, 42);
+        building(_a.x, _a.z, yaw, w, dep, h, Math.floor(rand(0, 5)), ground, key);
       }
-      s += w + rand(0.5, 4);
+      s += w + rand(0.3, 2.5);
     }
   }
   // 奥の街並み（格子状に）。都心（コースの内側）ほど高く、ところどころに超高層
@@ -2483,6 +2598,11 @@ function buildCityScenery() {
   for (let gz = -1150; gz < 1150; gz += 30) for (let gx = -1150; gx < 1150; gx += 30) {
     const x = gx + rand(-5, 5), z = gz + rand(-5, 5), dist = Math.hypot(x - DT[0], z - DT[1]);
     if (Math.hypot(x - 150, z - 0) > 1150) continue;
+    // コースから見える範囲は実在の建物モデル、遠くは軽い箱
+    if (nearTrack(x, z, 150) && Math.random() < 0.65) {
+      const key = pick(LOW_KEYS.filter(k => !BMODELS[k].rare && k !== 'corner')), D = BMODELS[key], yawM = Math.round(rand(0, 4)) * Math.PI / 2 + rand(-0.04, 0.04);
+      if (rectFree(x, z, yawM, D.w + 1, D.d + 1)) { rectMark(x, z, yawM, D.w + 1, D.d + 1); building(x, z, yawM, D.w, D.d, D.h, 0, false, key); continue; }
+    }
     const w = rand(14, 26), dep = rand(14, 26), yaw = rand(-0.06, 0.06) + (Math.random() < 0.1 ? Math.PI / 2 : 0);
     if (!rectFree(x, z, yaw, w, dep)) continue;
     rectMark(x, z, yaw, w, dep);
@@ -2490,9 +2610,26 @@ function buildCityScenery() {
     if (dist < 420 && Math.random() < 0.09) h = rand(110, 210);
     building(x, z, yaw, w, dep, h, h > 90 ? pick([0, 0, 3]) : Math.floor(rand(0, 5)), false);
   }
+  // 都心の超高層ビル（実在の街並みのモデル）
+  for (let n = 0, tries = 0; n < 16 && tries < 600; tries++) {
+    const key = pick(TOWER_KEYS), D = BMODELS[key];
+    const a = rand(0, 6.283), r = rand(60, 560), x = DT[0] + Math.cos(a) * r, z = DT[1] + Math.sin(a) * r * 0.9;
+    const yaw = Math.round(rand(0, 4)) * Math.PI / 2 + rand(-0.05, 0.05);
+    if (!rectFree(x, z, yaw, D.w + 4, D.d + 4)) continue;
+    rectMark(x, z, yaw, D.w + 4, D.d + 4); building(x, z, yaw, D.w, D.d, D.h, 0, false, key); n++;
+  }
   WB.forEach((b, i) => { if (!b.p.length) return; const m = add(gbMesh(b, facM[i], 9)); m.castShadow = HQ; m.receiveShadow = true; });
   WBF.forEach((b, i) => { if (!b.p.length) return; const m = add(gbMesh(b, facM[i], 9)); m.receiveShadow = true; });
   { const m = add(gbMesh(RBF, roofM)); m.receiveShadow = true; }
+  // 実在の建物モデル：読み込めたら仮の箱を消す
+  { const ph = new THREE.Group(); root.add(ph);
+    PH.WB.forEach((b, i) => { if (b.p.length) { const m = gbMesh(b, facM[i], 9); m.castShadow = HQ; ph.add(m); } });
+    if (PH.RB.p.length) ph.add(gbMesh(PH.RB, roofM));
+    const keys = Object.keys(MODEL_PLACES); let left = keys.length, okAll = true;
+    const mroot = new THREE.Group(); root.add(mroot);
+    if (SHB.p.length) { const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); const shm = gbMesh(SHB, sm); shm.castShadow = HQ; shm.receiveShadow = false; root.add(shm); }
+    for (const k of keys) placeModels(mroot, k, MODEL_PLACES[k], false, ok => { okAll = okAll && ok; if (--left === 0 && okAll) { root.remove(ph); ph.traverse(o => o.geometry && o.geometry.dispose()); ASSET_STATE.models = keys.length; } });
+  }
   { const m = add(gbMesh(PB, new THREE.MeshStandardMaterial({ color: '#8e8a84', roughness: 0.9 }))); m.castShadow = HQ; }
   { const m = add(gbMesh(AOB, aoMaterial())); m.renderOrder = 1; }
   { const m = add(gbMesh(RB, roofM)); m.receiveShadow = true; m.castShadow = HQ; }
@@ -2750,6 +2887,22 @@ function buildMall(root, B) {
 // カート・スクーター・オフロードバイク・レーサーバイク・まるっこバギー・クジラバギー・レトロレーサー
 // 実在のゲームの乗り物の形・ロゴ・エンブレムはまねしない。おもちゃっぽい太めのつくりにする
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+// 動かない部品を材質ごとに1つにまとめて、描画の回数を減らす
+function mergeStatic(group) {
+  const byMat = new Map();
+  for (const o of group.children.slice()) {
+    if (!o.isMesh || o.isInstancedMesh || o.children.length) continue;
+    const list = byMat.get(o.material) || []; list.push(o); byMat.set(o.material, list);
+  }
+  for (const [mat, list] of byMat) {
+    if (list.length < 2) continue;
+    const geos = list.map(o => { o.updateMatrix(); let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.applyMatrix4(o.matrix); return g; });
+    const merged = mergeGeometries(geos, false); geos.forEach(g => g.dispose()); if (!merged) continue;
+    for (const o of list) group.remove(o);
+    const m = new THREE.Mesh(merged, mat); m.castShadow = HQ; group.add(m);
+  }
+}
 
 const VS = 1.32; // 乗り物全体の大きさ（設計は1単位≒0.76m）
 // pose: 腰の位置と、腰から見た手・ひざ・足の位置。lean は上半身の前傾（ラジアン）
@@ -2979,6 +3132,7 @@ function buildKartMesh(color, num, typeIdx) {
   const lightGeo = cachedGeo('vhead', () => new THREE.SphereGeometry(0.09, 14, 10));
   for (const h of T.head) { for (const sx of (h[0] ? [1, -1] : [1])) { if (h[0] < 0) continue; const o = add(lightGeo, headM, sx * h[0], h[1], h[2], 0, 0, 0, 1, 1, 0.5, veh, false); } }
   for (const t of T.tail) for (const sx of (t[0] ? [1, -1] : [1])) add(cachedGeo('vtail', () => new THREE.BoxGeometry(0.16, 0.06, 0.04)), tailM, sx * t[0], t[1], t[2], 0, 0, 0, 1, 1, 1, veh, false);
+  mergeStatic(veh); mergeStatic(drv); mergeStatic(tg);
   const zf = T.frontZ * VS, zr = T.rearZ * VS;
   { const beam = new THREE.Mesh(cachedGeo('beam', () => new THREE.PlaneGeometry(7, 16).rotateX(-Math.PI / 2)), carLightMats().beam); beam.position.set(0, 0.06, zf - 8.2); beam.renderOrder = 2; g.add(beam); }
   const mats = [];
@@ -3018,6 +3172,36 @@ function buildKartMesh(color, num, typeIdx) {
   const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); label.position.y = 3.2; label.scale.set(4, 1, 1); label.visible = false; g.add(label);
   scene.add(g);
   return { g, body, drv, head, swheel, wheels, steerPivots, glider, sparks, sparkM, flame, flameM, shield, rocket, arm, jawA, jawB, trail, orbit, label, shadow, mats, leanK: T.lean, swK: T.swK, trailType: '', orbitKey: '', dispProg: null, dispD: 0, dispH: 0, dispPsi: 0, spinAng: 0, upS: new THREE.Vector3(0, 1, 0) };
+}
+
+// ---- 乗り物の絵（選択画面用）。メインの描画面に小さく描いて切り取る ----
+let VEH_ICONS = null, VEH_ICONS_JPG = null;
+function vehicleIcons(jpg) {
+  if (!VEH_ICONS) {
+    const isc = new THREE.Scene(); isc.environment = scene.environment;
+    isc.add(new THREE.HemisphereLight('#ffffff', '#4a5568', 1.4));
+    const dl = new THREE.DirectionalLight('#fff4e0', 2.6); dl.position.set(-4, 6, -3); isc.add(dl);
+    const cam = new THREE.PerspectiveCamera(28, 1.6, 0.1, 60);
+    const W = 320, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g2 = cv.getContext('2d');
+    const pr = renderer.getPixelRatio(), cols = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#f2b705'];
+    const oldTM = renderer.toneMapping, oldCol = new THREE.Color(), oldA = renderer.getClearAlpha(); renderer.getClearColor(oldCol);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setRenderTarget(null);
+    VEH_ICONS = []; VEH_ICONS_JPG = [];
+    VEHICLES.forEach((v, i) => {
+      const m = buildKartMesh(cols[i % cols.length], i + 1, i); scene.remove(m.g); isc.add(m.g);
+      m.shadow.visible = false; m.g.rotation.y = Math.PI * 0.78;
+      cam.position.set(5.2, 2.6, 0); cam.lookAt(0, 0.85, 0);
+      const w = W / pr, h = H / pr;
+      renderer.setScissorTest(true); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
+      renderer.setClearColor('#22324f', 1); renderer.clear(); renderer.render(isc, cam);
+      g2.clearRect(0, 0, W, H); g2.drawImage(renderer.domElement, 0, renderer.domElement.height - H, W, H, 0, 0, W, H);
+      VEH_ICONS.push(cv.toDataURL('image/png')); VEH_ICONS_JPG.push(cv.toDataURL('image/jpeg', 0.78));
+      isc.remove(m.g); disposeTree(m.g);
+    });
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+    renderer.setClearColor(oldCol, oldA); renderer.toneMapping = oldTM;
+  }
+  return jpg ? VEH_ICONS_JPG : VEH_ICONS;
 }
 
 // ================= 通信（PeerJS / P2P） =================
@@ -3064,7 +3248,7 @@ function hostOnData(conn, m) {
     if (G.phase === 'countdown' || G.phase === 'race') { conn.send({ t: 'deny', why: 'レース中です。終わるまで待ってください' }); setTimeout(() => conn.close(), 300); return; }
     if (lobby.length >= MAX_HUMANS) { conn.send({ t: 'deny', why: '部屋が満員です（最大4人）' }); setTimeout(() => conn.close(), 300); return; }
     Net.conns.set(conn.peer, { conn, name: String(m.name || 'ゲスト').slice(0, 10) });
-    lobby.push({ id: conn.peer, name: String(m.name || 'ゲスト').slice(0, 10) });
+    lobby.push({ id: conn.peer, name: String(m.name || 'ゲスト').slice(0, 10), car: (m.car | 0) % VEHICLES.length });
     renderLobby(); sendLobby();
     return;
   }
@@ -3107,7 +3291,7 @@ function joinRoom(code) {
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
     Net.host = conn;
-    conn.on('open', () => { opened = true; clearTimeout(to); G.role = 'client'; Net.code = code; conn.send({ t: 'hello', name: myName() }); $('titleErr').textContent = ''; showScreen('lobby'); renderLobby(['…']); });
+    conn.on('open', () => { opened = true; clearTimeout(to); G.role = 'client'; Net.code = code; conn.send({ t: 'hello', name: myName(), car: myCar() }); $('titleErr').textContent = ''; showScreen('lobby'); renderLobby(['…']); });
     conn.on('data', clientOnData);
     conn.on('close', () => { if (G.role === 'client') lostHost(); });
   });
@@ -3182,15 +3366,16 @@ function hostStart() {
   const roster = [];
   const cpuN = NUM_KARTS - H;
   const names = CPU_NAMES.slice().sort(() => Math.random() - 0.5);
-  for (let i = 0; i < cpuN; i++) roster.push({ name: names[i], color: KART_COLORS[H + i], human: false, peer: null });
-  const humans = G.role === 'host' ? lobby : [{ id: 'host', name: myName() }];
-  humans.forEach((p, j) => roster.push({ name: p.name, color: KART_COLORS[j], human: true, peer: p.id === 'host' ? null : p.id }));
+  for (let i = 0; i < cpuN; i++) roster.push({ name: names[i], color: KART_COLORS[H + i], human: false, peer: null, car: Math.floor(Math.random() * VEHICLES.length) });
+  const humans = G.role === 'host' ? lobby : [{ id: 'host', name: myName(), car: myCar() }];
+  humans.forEach((p, j) => roster.push({ name: p.name, color: KART_COLORS[j], human: true, peer: p.id === 'host' ? null : p.id, car: p.id === 'host' ? myCar() : (p.car | 0) % VEHICLES.length }));
   if (G.role === 'host') {
-    roster.forEach((r, i) => { if (r.peer) { const c = Net.conns.get(r.peer); if (c) c.conn.send({ t: 'start', course: G.course, tod: G.tod, roster: roster.map(x => ({ name: x.name, color: x.color, human: x.human, peer: x.peer })), you: i }); } });
+    roster.forEach((r, i) => { if (r.peer) { const c = Net.conns.get(r.peer); if (c) c.conn.send({ t: 'start', course: G.course, tod: G.tod, roster: roster.map(x => ({ name: x.name, color: x.color, human: x.human, peer: x.peer, car: x.car })), you: i }); } });
   }
   beginRace(roster, roster.findIndex(r => r.human && !r.peer));
 }
 function beginRace(roster, you) {
+  ensureCourse();
   G.karts = roster.map((r, i) => makeKart(i, { name: r.name, color: r.color, human: r.human, cpu: !r.human, peer: r.peer || null, car: r.car != null ? r.car : i % CAR_TYPES.length }));
   const L = Track.L;
   G.karts.forEach((k, i) => {
@@ -3391,6 +3576,18 @@ $('sound').checked = store('cbk_sound') !== '0'; G.sound = $('sound').checked;
 $('name').addEventListener('change', () => store('cbk_name', $('name').value));
 $('assist').addEventListener('change', () => { G.assist = $('assist').checked; store('cbk_assist', G.assist ? '1' : '0'); });
 $('quality').value = HQ ? 'high' : 'low';
+// 乗り物の選択（タイトル画面：1人で遊ぶ・部屋モード用）
+function myCar() { const v = +(store('cbk_car') || 0); return v >= 0 && v < VEHICLES.length ? v : 0; }
+function buildCarPicker() {
+  const box = $('carPick'); if (!box) return; box.innerHTML = '';
+  const icons = vehicleIcons();
+  VEHICLES.forEach((v, i) => {
+    const b = document.createElement('button'); b.className = 'vbtn' + (i === myCar() ? ' on' : '');
+    b.innerHTML = `<img src="${icons[i]}" alt=""><span>${v.name}</span>`;
+    b.onclick = () => { store('cbk_car', String(i)); box.querySelectorAll('.vbtn').forEach((x, j) => x.classList.toggle('on', j === i)); };
+    box.append(b);
+  });
+}
 // コース・時間帯の選択（タイトルとTVロビーの両方）
 function refreshPick() {
   document.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === (sg.dataset.k === 'course' ? G.course : G.tod))));
@@ -3416,20 +3613,25 @@ $('bAgain').onclick = () => { if (G.role === 'tv') tvStart(); else if (G.role ==
 $('bResTitle').onclick = () => { if (G.role === 'tv') { tvToLobby(); return; } Net.close(); G.role = 'solo'; lobby = []; endToTitle(); };
 $('bAssist').onclick = () => { G.assist = !G.assist; $('assist').checked = G.assist; store('cbk_assist', G.assist ? '1' : '0'); };
 $('bQuit').onclick = () => { if (confirm('レースをやめてタイトルにもどりますか？')) { Net.close(); G.role = 'solo'; lobby = []; endToTitle(); } };
-$('bTv').onclick = () => { audioInit(); store('cbk_name', $('name').value); tvHost(); };
+$('bTv').onclick = () => { ensureCourse(); audioInit(); store('cbk_name', $('name').value); tvHost(); };
 $('bPad').onclick = () => { store('cbk_name', $('name').value); padJoin($('padCode').value.replace(/\D/g, ''), myName()); };
 $('tvStart').onclick = () => tvStart();
 $('tvKbd').onclick = () => { if (!tvSlots.some(P => P.src === 'kbd')) addSlot({ src: 'kbd', name: 'キーボード' }); };
 $('tvBack').onclick = () => { Net.close(); G.role = 'solo'; endToTitle(); };
 $('pjGo').onclick = () => { store('cbk_name', $('pjName').value); padJoin($('pjCode').value.replace(/\D/g, ''), ($('pjName').value.trim() || 'プレイヤー').slice(0, 10)); };
-$('pjBack').onclick = () => { Net.close(); G.role = 'solo'; showScreen('title'); };
+$('pjBack').onclick = () => { Net.close(); G.role = 'solo'; ensureCourse(); buildCarPicker(); showScreen('title'); };
 const padQ = Q.get('pad');
 const roomQ = Q.get('room');
 if (roomQ && /^\d{4}$/.test(roomQ)) { $('joinCode').value = roomQ; $('titleErr').textContent = '名前を入れて「部屋に入る」を押してください'; }
 
-setCourse((() => { try { return Q.get('course') || localStorage.getItem('cbk_course') || 'bay'; } catch (e) { return 'bay'; } })(), (() => { try { return Q.get('tod') || localStorage.getItem('cbk_tod') || 'day'; } catch (e) { return 'day'; } })());
+G.course = (() => { try { return Q.get('course') || localStorage.getItem('cbk_course') || 'bay'; } catch (e) { return 'bay'; } })();
+G.tod = (() => { try { return Q.get('tod') || localStorage.getItem('cbk_tod') || 'day'; } catch (e) { return 'day'; } })();
+// スマホをコントローラーにするときはコースを作らない（画面に映さないので）
+function ensureCourse() { if (!courseRoot.children.length) setCourse(G.course, G.tod); }
+if (!(padQ && /^\d{4}$/.test(padQ))) setCourse(G.course, G.tod);
 $('loading').style.display = 'none';
 refreshPick();
+if (!(padQ && /^\d{4}$/.test(padQ))) setTimeout(buildCarPicker, 50);
 if (padQ && /^\d{4}$/.test(padQ)) { showScreen('padjoin'); $('pjCode').value = padQ; $('pjName').value = store('cbk_name') || ''; }
 else showScreen('title');
 // タイトル画面の背景用に、コースを眺めるカメラ
@@ -3440,19 +3642,20 @@ else showScreen('title');
     camera.position.set(_a.x + 25, _a.y + 18, _a.z + 25); camera.up.set(0, 1, 0); camera.lookAt(_b);
     skyMesh.position.copy(camera.position); BOX_U.time.value = performance.now() / 1000; SKY_U.time.value = performance.now() / 1000;
     sun.target.position.copy(_b); sun.position.copy(_b).addScaledVector(SUN_DIR, 220); sun.target.updateMatrixWorld();
-    renderOne(camera, 1 / 60);
+    cullModels([camera]); renderOne(camera, 1 / 60);
   }
   if (!MANUAL) requestAnimationFrame(titleCam);
 })();
 requestAnimationFrame(loop);
 
-window.__T = { ASSET_STATE, perfSample: d => perfSample(d), PERF, renderOne: (c) => renderOne(c, 1 / 60), buildKartMesh: (c, n, t) => buildKartMesh(c, n, t), setCourse: (c, t) => setCourse(c, t), POST, GLOW, addSlot: o => addSlot(o), frame(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) frameStep(step, performance.now()); }, get tvSlots() { return tvSlots; }, get PADC() { return PADC; }, tvStart: () => tvStart(), pauseAct: a => pauseAct(a), menuPoll: () => menuPoll(), G, Track, kartMeshes, camera, scene, renderer, tick, renderFrame, updateHUD, hostStart, IN, World, Net, showScreen, makeSnap, FEAT, run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) { tick(1 / fps); if (i > sec * fps - 40 && i % 2) renderFrame(2 / fps, performance.now() / 1000); } renderFrame(1 / 60, performance.now() / 1000); updateHUD(1); } };
+window.__T = { ASSET_STATE, loadModel: k => loadModel(k), BMODELS, perfSample: d => perfSample(d), PERF, renderOne: (c) => renderOne(c, 1 / 60), buildKartMesh: (c, n, t) => buildKartMesh(c, n, t), setCourse: (c, t) => setCourse(c, t), POST, GLOW, addSlot: o => addSlot(o), frame(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) frameStep(step, performance.now()); }, get tvSlots() { return tvSlots; }, get PADC() { return PADC; }, tvStart: () => tvStart(), pauseAct: a => pauseAct(a), menuPoll: () => menuPoll(), G, Track, kartMeshes, camera, scene, renderer, tick, renderFrame, updateHUD, hostStart, IN, World, Net, showScreen, makeSnap, FEAT, run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) { tick(1 / fps); if (i > sec * fps - 40 && i % 2) renderFrame(2 / fps, performance.now() / 1000); } renderFrame(1 / 60, performance.now() / 1000); updateHUD(1); } };
 
 // ================= プレイヤー（1画面に最大4人） =================
 G.players = []; G.paused = false; G.pauseBy = null; G.menu = null; G.board = null; G.menuLock = 0;
 let tvSlots = [];
 const KB = {};
-addEventListener('keydown', e => { KB[e.code] = true; if (G.role === 'tv' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && e.target.tagName !== 'INPUT') e.preventDefault(); });
+addEventListener('keydown', e => { KB[e.code] = true;
+  if (G.role === 'tv' && G.phase === 'idle' && $('tvlobby').classList.contains('on') && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { const P = tvSlots.find(x => x.src === 'kbd'); if (P) { P.car = (((P.car | 0) + (e.code === 'ArrowRight' ? 1 : -1)) % VEHICLES.length + VEHICLES.length) % VEHICLES.length; renderTvLobby(); } } if (G.role === 'tv' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && e.target.tagName !== 'INPUT') e.preventDefault(); });
 addEventListener('keyup', e => { KB[e.code] = false; });
 const EMPTY_PAD = () => ({ x: 0, y: 0, a: 0, b: 0, zl: 0, zr: 0, p: 0 });
 
@@ -3555,9 +3758,11 @@ function updateCam(P, dt, r) {
 function renderViews(dt) {
   const ps = G.players, rects = viewRects(ps.length), multi = ps.length > 1;
   const rt = viewBegin();
+  ps.forEach((P, i) => { if (P.k && kartMeshes[P.k.i]) updateCam(P, dt, rects[i]); });
+  cullModels(ps.filter(P => P.cam).map(P => P.cam.camera));
   ps.forEach((P, i) => {
     if (!P.k || !kartMeshes[P.k.i]) return;
-    const r = rects[i]; updateCam(P, dt, r);
+    const r = rects[i];
     const m = kartMeshes[P.k.i];
     sun.target.position.copy(m.g.position); sun.position.copy(m.g.position).addScaledVector(SUN_DIR, 220); sun.target.updateMatrixWorld();
     if (NIGHT_SPOT.visible) { // この人の車のヘッドライト
@@ -3674,7 +3879,9 @@ function renderTvLobby() {
     const pn = document.createElement('span'); pn.className = 'pn'; pn.textContent = 'P' + (i + 1);
     const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = P ? P.color : '#666';
     const nm = document.createElement('span'); nm.textContent = P ? `${P.name}（${SRC_LABEL[P.src] || ''}）` : '空き（CPU）';
-    row.append(pn, dot, nm); el.append(row);
+    row.append(pn, dot, nm);
+    if (P) { const ic = document.createElement('img'); ic.className = 'vic'; ic.src = vehicleIcons()[(P.car | 0) % VEHICLES.length]; ic.title = VEHICLES[(P.car | 0) % VEHICLES.length].name; row.append(ic); const vn = document.createElement('span'); vn.className = 'small'; vn.textContent = VEHICLES[(P.car | 0) % VEHICLES.length].name; row.append(vn); }
+    el.append(row);
   }
   $('tvStart').disabled = !tvSlots.length;
   $('tvKbd').style.display = tvSlots.some(P => P.src === 'kbd') ? 'none' : '';
@@ -3694,7 +3901,10 @@ function tvOnData(conn, d) {
     if (tvSlots.find(x => x.id === conn.peer)) return;
     const P = addSlot({ src: 'pad', name, conn, id: conn.peer, wasPad: true });
     if (!P) { conn.send({ t: 'pdeny', why: '満員です（最大4人）' }); return; }
-    conn.send({ t: 'pok', idx: P.idx, color: P.color, name }); padStatus(P); renderTvLobby();
+    P.car = (d.car | 0) % VEHICLES.length;
+    conn.send({ t: 'pok', idx: P.idx, color: P.color, name });
+    try { conn.send({ t: 'icons', list: VEHICLES.map((v, i) => ({ n: v.name, img: vehicleIcons(true)[i] })) }); } catch (e) { }
+    padStatus(P); renderTvLobby();
     return;
   }
   if (d.t === 'hello') { conn.send({ t: 'deny', why: 'この部屋はパソコン画面モードです。「コントローラーで参加」から入ってください' }); return; }
@@ -3704,6 +3914,7 @@ function tvOnData(conn, d) {
     P.latch = P.latch || {}; for (const key of ['a', 'b', 'zl', 'zr', 'p']) if (d[key] && !P.pad[key]) P.latch[key] = 1;
     P.pad = { x: clamp(+d.x || 0, -1, 1), y: clamp(+d.y || 0, -1, 1), a: d.a ? 1 : 0, b: d.b ? 1 : 0, zl: d.zl ? 1 : 0, zr: d.zr ? 1 : 0, p: d.p ? 1 : 0 };
   }
+  else if (d.t === 'car') { if (G.phase === 'idle') { P.car = ((d.v | 0) % VEHICLES.length + VEHICLES.length) % VEHICLES.length; renderTvLobby(); } }
   else if (d.t === 'pmenu') { if (G.paused && G.pauseBy === P) pauseAct(String(d.act)); else if (d.act === 'pause') pauseGame(P); }
 }
 function tvOnClose(conn) {
@@ -3728,8 +3939,8 @@ function tvStart() {
   recolor();
   if (!tvSlots.length) { $('tvErr').textContent = 'コントローラーをつないでください'; return; }
   const H = tvSlots.length, names = CPU_NAMES.slice().sort(() => Math.random() - 0.5), roster = [];
-  for (let i = 0; i < NUM_KARTS - H; i++) roster.push({ name: names[i], color: KART_COLORS[H + i], human: false });
-  tvSlots.forEach((P, j) => roster.push({ name: P.name, color: P.color, human: true, slot: j }));
+  for (let i = 0; i < NUM_KARTS - H; i++) roster.push({ name: names[i], color: KART_COLORS[H + i], human: false, car: Math.floor(Math.random() * VEHICLES.length) });
+  tvSlots.forEach((P, j) => roster.push({ name: P.name, color: P.color, human: true, slot: j, car: (P.car | 0) % VEHICLES.length }));
   G.menu = null;
   beginRace(roster, NUM_KARTS - H);
   for (const Q of tvSlots) padStatus(Q);
@@ -3807,7 +4018,7 @@ function padStatus(P) {
   const k = P.k, ph = G.paused ? 'paused' : (G.phase === 'idle' ? 'lobby' : G.phase);
   try {
     P.conn.send({ t: 'pst', ph, idx: P.idx, color: P.color, name: P.name, mine: G.pauseBy === P, by: G.pauseBy ? `P${G.pauseBy.idx + 1}` : '', assist: P.assist,
-      place: k && G.phase !== 'idle' ? k.place : 0, lap: k ? clamp(k.lap, 1, LAPS) : 0, laps: LAPS, item: k && k.items[0] ? (ITEMS[k.items[0].type] || {}).icon || '' : '', p1: P.idx === 0 });
+      car: (P.car | 0) % VEHICLES.length, place: k && G.phase !== 'idle' ? k.place : 0, lap: k ? clamp(k.lap, 1, LAPS) : 0, laps: LAPS, item: k && k.items[0] ? (ITEMS[k.items[0].type] || {}).icon || '' : '', p1: P.idx === 0 });
   } catch (e) { }
 }
 let padStT = 0;
@@ -3850,7 +4061,7 @@ function padJoin(code, name, attempt) {
   const to = setTimeout(() => fail(opened ? 'パソコンから応答がありません。パソコン側のゲーム画面が開いたままか確認してください。' : 'パソコンまで届きませんでした。番号と、パソコンとスマホが同じWi-Fiにつながっているかを確認してください。'), 15000);
   peer.on('open', () => {
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true }); PADC.conn = conn;
-    conn.on('open', () => { opened = true; conn.send({ t: 'phello', name }); });
+    conn.on('open', () => { opened = true; conn.send({ t: 'phello', name, car: +(store('cbk_car') || 0) }); });
     conn.on('data', d => { if (d && (d.t === 'pok' || d.t === 'pdeny' || d.t === 'deny')) { done = true; clearTimeout(to); } padOnData(d); });
     conn.on('close', () => padLost());
     conn.on('error', () => fail('パソコンとの通信が切れました。もう一度試してください。'));
@@ -3862,6 +4073,7 @@ function padOnData(d) {
   if (d.t === 'pok') { store('cbk_padcode', PADC.code); G.role = 'pad'; showPadScreen(); padApplyStatus(Object.assign({ ph: 'lobby' }, d)); }
   else if (d.t === 'pdeny' || d.t === 'deny') { $('pjErr').textContent = d.why; Net.close(); }
   else if (d.t === 'pst') padApplyStatus(d);
+  else if (d.t === 'icons') { PADC.icons = d.list; if (PADC.st) padApplyStatus(PADC.st); }
   else if (d.t === 'vib') { try { navigator.vibrate && navigator.vibrate(d.ms); } catch (e) { } }
 }
 function padLost() {
@@ -3883,6 +4095,13 @@ function padSend() {
   PADC.last = performance.now(); PADC.dirty = false;
 }
 const PH_TXT = { lobby: 'パソコンの画面を見てね', countdown: 'スタート直前！', race: 'レース中', over: 'レース終了！ 結果はパソコンの画面で' };
+function padCarStep(dir) {
+  if (!PADC.icons || !PADC.st || !PADC.conn) return;
+  const n = PADC.icons.length, v = (((PADC.st.car | 0) + dir) % n + n) % n;
+  PADC.st.car = v; store('cbk_car', String(v)); padApplyStatus(PADC.st);
+  try { PADC.conn.send({ t: 'car', v }); } catch (e) { }
+}
+document.querySelectorAll('#pCar .pcarr').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); padCarStep(+b.dataset.d); }));
 function padApplyStatus(d) {
   PADC.st = d;
   const b = $('pBadge'); b.textContent = 'P' + (d.idx + 1); b.style.background = d.color; b.style.color = ['#f2b705', '#eef0f2', '#7cc400'].includes(d.color) ? '#111' : '#fff';
@@ -3891,6 +4110,10 @@ function padApplyStatus(d) {
   if ((d.ph === 'race' || d.ph === 'countdown') && d.place) s = `${d.place}位 ・ LAP ${d.lap}/${d.laps} ${d.item || ''}`;
   if (d.ph === 'over') s = 'レース終了！ Aで「もう一度」';
   $('pStatus').textContent = s;
+  // ロビーでは乗り物を選べる
+  const pc = $('pCar'), picking = d.ph === 'lobby' && PADC.icons;
+  pc.classList.toggle('on', !!picking);
+  if (picking) { const it = PADC.icons[d.car | 0] || PADC.icons[0]; if ($('pCarImg').getAttribute('src') !== it.img) $('pCarImg').src = it.img; $('pCarName').textContent = it.n; }
   const pp = $('pPause'), box = $('pPauseBtns');
   if (d.ph === 'paused') {
     pp.classList.add('on');
