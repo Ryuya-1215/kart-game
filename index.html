@@ -35,7 +35,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .btn.blue{background:linear-gradient(180deg,#8fe0ff,#2aa6f0);box-shadow:0 4px 0 #11669c;color:#062038}
 .btn.gray{background:linear-gradient(180deg,#e6edf5,#a9b8c9);box-shadow:0 4px 0 #6c7b8c}
 .btn:disabled{opacity:.45}
-.seg button.soon{opacity:.45;cursor:default}.seg button.soon small{display:block;font-size:9px;font-weight:700}
+.seg button small{display:block;font-size:9px;font-weight:700;opacity:.8}.seg.wrap{flex-wrap:wrap}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
 input.txt{font-family:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;width:100%;-webkit-user-select:text;user-select:text}
@@ -187,7 +187,7 @@ table.res td.t{text-align:right;font-variant-numeric:tabular-nums}
   </div>
   <div class="card">
     <div class="cpick">
-      <div class="cprow"><span>コース</span><div class="seg" data-k="course"><button data-v="shitamachi">下町商店街</button><button disabled class="soon">古都<small>準備中</small></button><button disabled class="soon">首都高<small>準備中</small></button></div></div>
+      <div class="cprow"><span>コース</span><div class="seg wrap" data-k="course"><button data-v="tokyo">東京<small>浅草</small></button><button data-v="nikko">栃木<small>日光</small></button><button data-v="kyoto">京都<small>清水寺</small></button><button data-v="toyama">富山<small>立山</small></button><button data-v="tottori">鳥取<small>砂丘</small></button></div></div>
       <div class="cprow"><span>時間帯</span><div class="seg" data-k="tod"><button data-v="day">昼</button><button data-v="evening">夕方</button><button data-v="night">夜</button></div></div>
     </div>
   </div>
@@ -249,7 +249,7 @@ table.res td.t{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="card">
       <div class="cpick">
-      <div class="cprow"><span>コース</span><div class="seg" data-k="course"><button data-v="shitamachi">下町商店街</button><button disabled class="soon">古都<small>準備中</small></button><button disabled class="soon">首都高<small>準備中</small></button></div></div>
+      <div class="cprow"><span>コース</span><div class="seg wrap" data-k="course"><button data-v="tokyo">東京<small>浅草</small></button><button data-v="nikko">栃木<small>日光</small></button><button data-v="kyoto">京都<small>清水寺</small></button><button data-v="toyama">富山<small>立山</small></button><button data-v="tottori">鳥取<small>砂丘</small></button></div></div>
       <div class="cprow"><span>時間帯</span><div class="seg" data-k="tod"><button data-v="day">昼</button><button data-v="evening">夕方</button><button data-v="night">夜</button></div></div>
     </div>
       <div class="plist" id="tvPlayers"></div>
@@ -375,30 +375,98 @@ function roundedPath(verts) {
 // 使わない仕掛けはこの値にしておく（どこにも出てこない）
 const NO_GLIDE = { top: -1e9, gap0: -1, gap1: -1 }, NO_ANTI = { s0: -1, s1: -1 }, NO_SHORTCUT = { s0: -1e9, s1: -1e9, inner: 0 };
 const COURSES = {
-  // 下町の商店街：商店街のアーケード→銭湯の裏路地→神社の境内の近道→踏切→川沿いの桜の土手→水路をグライダーで越える→町工場の通り
-  shitamachi: {
-    id: 'shitamachi', name: '下町商店街', style: 'town', base: -0.4, road: 8, wall: 9.6,
+  // 東京（浅草）：雷門と仲見世→アーケード→踏切→浅草寺の境内の近道（五重塔）→踏切→隅田川の橋→桜の土手→グライダーで川越え→町工場の通り
+  tokyo: {
+    id: 'tokyo', name: '東京・浅草', style: 'town', scenery: 'tokyo', base: -0.05, road: 10, wall: 11.6,
     pts: roundedPath([
-      [0, -40, 0], [0, -300, 0, 32], [150, -300, 0, 30], [150, -130, 0, 30], [262, -130, 5, 34],
-      [262, 150, 6, 34], [205, 150, 6], [128, 150, 0], [60, 150, 0, 28], [60, 74, 0, 24], [0, 74, 0, 24],
+      [0, -40, 0], [0, -300, 0, 34], [160, -300, 0, 32], [160, -130, 0, 32], [272, -130, 5, 36],
+      [272, 150, 6, 36], [215, 150, 6], [128, 150, 0], [60, 150, 0, 30], [60, 74, 0, 26], [0, 74, 0, 26],
     ]),
     feat: sAt => {
-      const shrine = sAt(150, -300), glideTop = sAt(224, 150);
+      const temple = sAt(160, -300), glideTop = sAt(234, 150);
       return {
-        dash: [{ s: sAt(0, -100), d: 0 }, { s: sAt(262, -20), d: 3 }, { s: sAt(110, 150), d: 0 }, { s: shrine - 4, d: -15 }],
-        jump: [{ s: sAt(150, -222) }],
-        glide: { top: glideTop, gap0: sAt(212, 150), gap1: sAt(168, 150) },
+        dash: [{ s: sAt(0, -100), d: 0 }, { s: sAt(272, -20), d: 3 }, { s: sAt(110, 150), d: 0 }, { s: temple - 4, d: -16 }],
+        jump: [{ s: sAt(160, -222) }],
+        glide: { top: glideTop, gap0: sAt(222, 150), gap1: sAt(172, 150) },
         anti: NO_ANTI,
-        shortcut: { s0: shrine - 62, s1: shrine + 44, inner: 21 },
-        boxes: [sAt(0, -62), sAt(150, -200), sAt(262, 40), sAt(100, 150)],
-        coins: [{ s: sAt(0, -160), d: -3 }, { s: sAt(80, -300), d: 3 }, { s: shrine - 30, d: -14 }, { s: sAt(262, -60), d: -3 }, { s: sAt(262, 100), d: 3 }, { s: sAt(60, 120), d: 0 }],
+        shortcut: { s0: temple - 64, s1: temple + 46, inner: 23 },
+        boxes: [sAt(0, -62), sAt(160, -190), sAt(272, 40), sAt(100, 150)],
+        coins: [{ s: sAt(0, -160), d: -3 }, { s: sAt(80, -300), d: 3 }, { s: temple - 30, d: -15 }, { s: sAt(272, -60), d: -3 }, { s: sAt(272, 100), d: 3 }, { s: sAt(60, 120), d: 0 }],
         bumpers: [],
-        river: { x0: 172, x1: 208 }, rail: { z: -222 },
-        arcade: { s0: sAt(0, -96), s1: sAt(0, -200) },
+        river: { x0: 178, x1: 222 }, rail: { z: -222 },
+        arcade: { s0: sAt(0, -100), s1: sAt(0, -200) },
       };
     },
   },
+  // 栃木（日光）：神橋→東照宮の杉並木の参道→いろは坂（上り）→中禅寺湖のほとり（華厳の滝の上の橋）→いろは坂（下り）→温泉街
+  nikko: {
+    id: 'nikko', name: '栃木・日光', style: 'mount', scenery: 'nikko', terrain: true, wallType: 'guardrail', center: 'yellow', base: -0.05, road: 10, wall: 11.6,
+    pts: roundedPath([
+      [35, 200, 0], [-105, 200, 0, 32], [-105, 92, 5, 26], [-215, 92, 11, 25], [-215, 40, 15, 25], [-110, 40, 21, 25], [-110, -12, 25, 25],
+      [-215, -12, 31, 26], [-215, -150, 38, 40], [215, -150, 38, 40], [215, -12, 31, 26], [110, -12, 25, 25], [110, 40, 21, 25],
+      [215, 40, 15, 25], [215, 92, 11, 25], [105, 92, 5, 26], [110, 200, 0, 30],
+    ]),
+    feat: sAt => ({
+      dash: [{ s: sAt(-105, 150), d: 0 }, { s: sAt(-165, 40), d: 0 }, { s: sAt(-110, -150), d: 3 }, { s: sAt(110, -150), d: -3 }, { s: sAt(165, 40), d: 0 }],
+      jump: [], glide: NO_GLIDE, anti: NO_ANTI, shortcut: NO_SHORTCUT,
+      boxes: [sAt(-40, 200), sAt(-165, 92), sAt(-165, -12), sAt(0, -150), sAt(165, -12), sAt(165, 92)],
+      coins: [{ s: sAt(-105, 120), d: 0 }, { s: sAt(-185, 40), d: 3 }, { s: sAt(-60, -150), d: -3 }, { s: sAt(60, -150), d: 3 }, { s: sAt(185, 40), d: -3 }, { s: sAt(105, 150), d: 0 }],
+      bumpers: [],
+      river: { x: 0 }, lake: { y: 36.2, z: -178 }, falls: { x: 0, z: -134 }, sinkyo: sAt(0, 200),
+    }),
+  },
+  // 京都：花見小路→八坂の塔→二年坂・産寧坂（石畳の上り坂）→清水の舞台の下をくぐる→下り坂→千本鳥居のトンネル→祇園へ
+  kyoto: {
+    id: 'kyoto', name: '京都', style: 'mount', scenery: 'kyoto', terrain: true, wallType: 'stone', center: 'none', base: -0.05, road: 10, wall: 11.6,
+    pts: roundedPath([
+      [0, 120, 0], [0, -80, 0, 30], [110, -80, 3, 26], [150, -150, 8, 28], [210, -160, 12, 26], [245, -230, 17, 30], [320, -250, 21, 36],
+      [370, -150, 17, 34], [330, -40, 11, 34], [270, 30, 7, 28], [300, 110, 6, 26], [220, 150, 5, 26], [180, 230, 3, 30], [40, 240, 0, 36], [0, 200, 0, 30],
+    ]),
+    feat: sAt => ({
+      dash: [{ s: sAt(0, 40), d: 0 }, { s: sAt(180, -155), d: 0 }, { s: sAt(350, -100), d: 0 }, { s: sAt(110, 236), d: 0 }],
+      jump: [], glide: NO_GLIDE, anti: NO_ANTI, shortcut: NO_SHORTCUT,
+      boxes: [sAt(0, -20), sAt(210, -160), sAt(350, -100), sAt(260, 135)],
+      coins: [{ s: sAt(60, -80), d: 0 }, { s: sAt(245, -230), d: 3 }, { s: sAt(320, -40), d: -3 }, { s: sAt(100, 236), d: 0 }],
+      bumpers: [],
+      paved: [{ s0: sAt(110, -80), s1: sAt(300, -250) }],
+      stage: sAt(320, -250), pagoda: sAt(110, -80), torii: { s0: sAt(280, 50), s1: sAt(190, 200) },
+    }),
+  },
+  // 富山（立山・黒部）：室堂→雪の大谷（雪の壁）→トンネル→黒部ダムの上→山道を上って室堂へ
+  toyama: {
+    id: 'toyama', name: '富山・立山', style: 'mount', scenery: 'toyama', terrain: true, wallType: 'snow', center: 'white', base: -0.05, road: 10, wall: 11.6,
+    pts: roundedPath([
+      [0, -20, 40], [0, -200, 41], [-20, -330, 41, 60], [120, -400, 40, 50], [300, -380, 36, 45], [320, -230, 20, 60],
+      [320, -80, 4, 40], [320, 90, 3, 60], [300, 220, 8, 45], [160, 240, 18, 45], [90, 170, 26, 32], [-60, 200, 33, 40], [-60, 85, 38, 32], [0, 50, 40, 30],
+    ]),
+    feat: sAt => ({
+      dash: [{ s: sAt(0, -100), d: 0 }, { s: sAt(320, 0), d: 0 }, { s: sAt(-60, 150), d: 0 }],
+      jump: [], glide: NO_GLIDE, anti: NO_ANTI, shortcut: NO_SHORTCUT,
+      boxes: [sAt(0, -40), sAt(200, -395), sAt(320, 20), sAt(100, 200)],
+      coins: [{ s: sAt(0, -260), d: 0 }, { s: sAt(320, -150), d: 0 }, { s: sAt(230, 230), d: 0 }, { s: sAt(-65, 140), d: 0 }],
+      bumpers: [],
+      snowwall: { s0: sAt(0, -45), s1: sAt(60, -385) }, tunnel: { s0: sAt(318, -300), s1: sAt(320, -112) }, dam: { s0: sAt(320, -80), s1: sAt(320, 92), x: 320 },
+    }),
+  },
+  // 鳥取：白兎海岸と白兎神社→海沿いの道→砂丘（すべる・跳ねる）→馬の背→浦富海岸の岩と松
+  tottori: {
+    id: 'tottori', name: '鳥取・砂丘', style: 'mount', scenery: 'tottori', terrain: true, wallType: 'rope', center: 'white', base: -0.05, road: 10.5, wall: 12.2,
+    pts: roundedPath([
+      [-210, 64, 4], [-120, 70, 4, 40], [-30, 20, 6, 40], [40, -40, 11, 30], [110, -60, 4, 30], [170, -50, 13, 30], [230, -80, 6, 40], [300, -40, 8, 36],
+      [380, 10, 5, 40], [470, 40, 6, 45], [480, 140, 6, 40], [300, 170, 5, 50], [0, 180, 4, 60], [-330, 160, 3, 50], [-380, 90, 4, 40],
+    ]),
+    feat: sAt => ({
+      dash: [{ s: sAt(-200, 65), d: 0 }, { s: sAt(270, -60), d: 0 }, { s: sAt(420, 160), d: 0 }],
+      jump: [{ s: sAt(40, -40) - 2 }, { s: sAt(170, -50) - 2 }],
+      glide: NO_GLIDE, anti: NO_ANTI, shortcut: NO_SHORTCUT,
+      boxes: [sAt(-150, 68), sAt(110, -60), sAt(430, 25), sAt(150, 176)],
+      coins: [{ s: sAt(-60, 40), d: 0 }, { s: sAt(230, -80), d: 3 }, { s: sAt(470, 90), d: -3 }, { s: sAt(-200, 170), d: 0 }],
+      bumpers: [],
+      sand: [{ s0: sAt(-60, 40), s1: sAt(330, -10) }],
+    }),
+  },
 };
+const COURSE_ORDER = ['tokyo', 'nikko', 'kyoto', 'toyama', 'tottori'];
 const TODS = { day: '昼', evening: '夕方', night: '夜' };
 
 const FEAT = {};
@@ -473,7 +541,7 @@ function loadCourse(id) {
   Object.assign(Track, makeTrack(def));
   COURSE = def;
 }
-const DEFAULT_COURSE = 'shitamachi';
+const DEFAULT_COURSE = 'tokyo';
 loadCourse((() => { try { return Q.get('course') || localStorage.getItem('cbk_course') || DEFAULT_COURSE; } catch (e) { return DEFAULT_COURSE; } })());
 
 // ================= アイテム定義 =================
@@ -571,10 +639,12 @@ function stepKart(k, inp, dt) {
   const kc = Track.k(k.s);
   const grounded = !k.air;
   const offroad = grounded && (k.d > ROAD + 0.4 || k.d < -ROAD - 0.4);
+  const onSand = grounded && FEAT.sand && FEAT.sand.some(r => k.s >= r.s0 && k.s <= r.s1); // 砂の上：少し遅く、曲がりにくい
   let top = VMAX * (1 + 0.01 * k.coins) * (k.cpuMul || 1);
   if (k.shrinkT > 0) top *= 0.78;
   const boosting = k.boostT > 0;
   if (offroad && !boosting && k.shieldT <= 0 && k.rocketT <= 0) top = Math.min(top, 13);
+  if (onSand && !boosting) top *= 0.9;
   let bm = 1;
   if (k.boostT > 0) bm = 1.34;
   if (k.slipT > 0) bm = Math.max(bm, 1.15);
@@ -627,6 +697,7 @@ function stepKart(k, inp, dt) {
       yaw = -sc * 1.3 * clamp(k.v / 12, 0.3, 1);
     }
     if (k.air) yaw *= 0.55;
+    if (onSand) yaw *= 0.84;
   }
   if (assistOf(k) && k.spinT <= 0 && !k.finished) {
     const dp = k.d + k.v * Math.sin(k.psi) * 0.7, lim = ROAD - 1.4;
@@ -978,11 +1049,11 @@ function kartContacts(a, dt) {
   for (const b of G.karts) {
     if (b === a || (b.fl & FL.stealth)) continue;
     const ds = Track.ds(a.s, b.s), dd = b.d - a.d;
-    if (Math.abs(ds) < 3.7 && Math.abs(dd) < 1.95 && Math.abs(a.h - b.h) < 1.6) {
+    if (Math.abs(ds) < 3.1 && Math.abs(dd) < 1.65 && Math.abs(a.h - b.h) < 1.5) {
       const bAtk = b.fl & (FL.shield | FL.rocket), aAtk = a.shieldT > 0 || a.rocketT > 0;
       if (bAtk && !aAtk) { applyHit(a, 'spin'); continue; }
       if ((a.shrinkT > 0) && !(b.fl & FL.shrink)) { applyHit(a, 'squash'); continue; }
-      const push = (1.95 - Math.abs(dd)) * 0.6 + 0.05;
+      const push = (1.65 - Math.abs(dd)) * 0.6 + 0.05;
       a.d -= Math.sign(dd || (a.i < b.i ? 1 : -1)) * push;
       if (Track.inAnti(a.s)) { a.boostT = Math.max(a.boostT, 0.5); a.spinBoostT = 0.4; if (a.local) sfx('ping'); }
       else if (ds > 0 && a.v > b.v) a.v *= 0.985;
@@ -1203,7 +1274,9 @@ function buildTrack() {
     Track.world(s0, dA, h0, P[0]); Track.world(s0, dA, h1, P[1]); Track.world(s1, dB, h1, P[2]); Track.world(s1, dB, h0, P[3]);
     quad(bn, P, [[s0, h0], [s0, h1], [s1, h1], [s1, h0]], c);
   };
-  const town = COURSE.style === 'town', city = COURSE.style === 'city' || town, BASE = COURSE.base;
+  const town = COURSE.style === 'town', mount = COURSE.style === 'mount', city = COURSE.style === 'city' || town || mount, BASE = COURSE.base;
+  const inRange = (list, s) => (list || []).some(r => s >= r.s0 && s <= r.s1);
+  const WT = COURSE.wallType, cYel2 = C('#f2b705');
   const ARC = FEAT.arcade || { s0: -1, s1: -1 }, SC = FEAT.shortcut, RIV = FEAT.river;
   const overRiver = (sa, dd) => RIV && (Track.world(sa, dd, 0, _a), _a.x > RIV.x0 - 1 && _a.x < RIV.x1 + 1);
   const cLine = C('#ecebe6'), cGutter = C('#8d8a84'), cYel = C('#e8b830');
@@ -1212,10 +1285,18 @@ function buildTrack() {
     if (Track.inGap(sa) || Track.inGap(sb)) continue;
     const anti = Track.inAnti((sa + sb) / 2);
     const wlA = Track.wl(sa), wlB = Track.wl(sb), wrA = Track.wr(sa), wrB = Track.wr(sb);
-    // 路面（アスファルト）
-    surf(anti ? 'roadAnti' : 'road', sa, sb, -ROAD, ROAD, 0.02, cW);
+    // 路面（アスファルト。砂丘は砂、京都の坂は石畳）
+    const sm = (sa + sb) / 2, sandR = inRange(FEAT.sand, sm), paveR = inRange(FEAT.paved, sm);
+    surf(anti ? 'roadAnti' : sandR ? 'sandroad' : paveR ? 'stone' : 'road', sa, sb, -ROAD, ROAD, 0.02, cW);
     const inArc = town && sb > ARC.s0 && sa < ARC.s1, inSC = town && sb > SC.s0 + 10 && sa < SC.s1 - 10;
-    if (town) {
+    if (mount) {
+      // 山道・観光地の道：路肩の白線とセンターライン（砂の上と石畳には線を引かない）
+      if (!sandR && !paveR) {
+        surf('paint', sa, sb, -ROAD + 0.55, -ROAD + 0.75, 0.035, cLine); surf('paint', sa, sb, ROAD - 0.75, ROAD - 0.55, 0.035, cLine);
+        if (COURSE.center === 'yellow' && sa >= 3) { surf('paint', sa, sb, -0.28, -0.1, 0.035, cYel2); surf('paint', sa, sb, 0.1, 0.28, 0.035, cYel2); }
+        if (COURSE.center === 'white' && sa >= 3 && Math.floor(i / 2) % 2 === 0) surf('paint', sa, sb, -0.09, 0.09, 0.035, cLine);
+      }
+    } else if (town) {
       // 下町：側溝のふた・路肩の白線だけ（細い生活道路）
       surf('paint', sa, sb, -ROAD, -ROAD + 0.7, 0.03, cGutter); surf('paint', sa, sb, ROAD - 0.7, ROAD, 0.03, cGutter);
       if (!inArc) { surf('paint', sa, sb, -ROAD + 1.0, -ROAD + 1.18, 0.035, cLine); surf('paint', sa, sb, ROAD - 1.18, ROAD - 1.0, 0.035, cLine); }
@@ -1235,7 +1316,7 @@ function buildTrack() {
     }
     if (sa < 3) { const sub = 18; for (let q = 0; q < sub; q++) { const e0 = lerp(-ROAD + 1.4, ROAD - 1.4, q / sub), e1 = lerp(-ROAD + 1.4, ROAD - 1.4, (q + 1) / sub); surf('paint', sa, sb, e0, e1, 0.04, (q + i) % 2 ? cBlack : cStart); } }
     // 路肩（海辺は人工芝、街は歩道）
-    const sb2 = anti ? 'misc' : inArc ? 'tile' : city ? 'side' : 'turf', gc = anti ? C('#1b2752') : cW, sh = city && !anti && !town ? 0.16 : 0;
+    const sb2 = anti ? 'misc' : inArc ? 'tile' : sandR ? 'sandroad' : mount ? 'shoulder' : city ? 'side' : 'turf', gc = anti ? C('#1b2752') : cW, sh = city && !anti && !town ? 0.16 : 0;
     Track.world(sa, ROAD, sh, P[0]); Track.world(sa, wlA, sh, P[1]); Track.world(sb, wlB, sh, P[2]); Track.world(sb, ROAD, sh, P[3]);
     quad(sb2, P, [[ROAD, sa], [wlA, sa], [wlB, sb], [ROAD, sb]], gc);
     Track.world(sa, -wrA, sh, P[0]); Track.world(sa, -ROAD, sh, P[1]); Track.world(sb, -ROAD, sh, P[2]); Track.world(sb, -wrB, sh, P[3]);
@@ -1243,7 +1324,19 @@ function buildTrack() {
     if (sh) { vert('wall', sa, sb, ROAD, ROAD, 0, sh, C('#d8d4cc')); vert('wall', sb, sa, -ROAD, -ROAD, 0, sh, C('#d8d4cc')); } // 歩道の縁石
     // 壁（海辺：コンクリートに赤白の塗装／街：灰色のコンクリート防護壁）
     const wc = anti ? (i % 2 ? C('#4fc3f7') : C('#0277bd')) : city ? (Math.floor(i / 6) % 2 ? C('#d9d5cd') : C('#cdc8bf')) : (Math.floor(i / 2) % 2 ? C('#f4f4f4') : C('#d03030'));
-    if (town) { // 下町：低い縁石（境内は石の玉垣）。ガードパイプは景色側で立てる
+    if (mount) { // ガードレール／石垣／雪の縁／ロープ（柱は景色側で立てる）
+      const hh = WT === 'stone' ? 0.55 : WT === 'snow' ? 0.35 : WT === 'rope' || sandR ? 0 : 0.14, wc2 = WT === 'snow' ? C('#f4f7fb') : WT === 'stone' ? C('#a9a397') : C('#c9c5bc');
+      if (hh > 0) {
+        vert('wall', sa, sb, wlA, wlB, 0, hh, wc2); vert('wall', sb, sa, -wrB, -wrA, 0, hh, wc2);
+        vert('wall', sa, sb, wlA + 0.4, wlB + 0.4, 0, hh, wc2); vert('wall', sb, sa, -wrB - 0.4, -wrA - 0.4, 0, hh, wc2);
+        Track.world(sa, wlA, hh, P[0]); Track.world(sa, wlA + 0.4, hh, P[1]); Track.world(sb, wlB + 0.4, hh, P[2]); Track.world(sb, wlB, hh, P[3]); quad('wall', P, [[0, 0], [0.1, 0], [0.1, 1], [0, 1]], wc2);
+        Track.world(sa, -wrA - 0.4, hh, P[0]); Track.world(sa, -wrA, hh, P[1]); Track.world(sb, -wrB, hh, P[2]); Track.world(sb, -wrB - 0.4, hh, P[3]); quad('wall', P, [[0, 0], [0.1, 0], [0.1, 1], [0, 1]], wc2);
+      }
+      if (WT === 'guardrail') { // 白いガードレールの帯（波形の鋼板）
+        const gr = C('#f1f2f0');
+        vert('rail', sa, sb, wlA - 0.05, wlB - 0.05, 0.5, 0.85, gr); vert('rail', sb, sa, -wrB + 0.05, -wrA + 0.05, 0.5, 0.85, gr);
+      }
+    } else if (town) { // 下町：低い縁石（境内は石の玉垣）。ガードパイプは景色側で立てる
       const hL = inArc ? 0.15 : 0.25, hR = inSC ? 0.9 : inArc ? 0.15 : 0.25, wt = C('#cfcac0'), ws = C('#b9b3a6');
       vert('wall', sa, sb, wlA, wlB, 0, hL, wt); vert('wall', sb, sa, -wrB, -wrA, 0, hR, inSC ? ws : wt);
       vert('wall', sa, sb, wlA + 0.25, wlB + 0.25, 0, hL, wt); vert('wall', sb, sa, -wrB - 0.25, -wrA - 0.25, 0, hR, inSC ? ws : wt);
@@ -1254,7 +1347,7 @@ function buildTrack() {
     vert('wall', sb, sa, -wrB, -wrA, 0, 1.2, wc);
     }
     // 壁際の接地影
-    if (!anti) {
+    if (!anti && WT !== 'rope' && !sandR) {
       const ah = sh + 0.04;
       Track.world(sa, wlA - 1.8, ah, P[0]); Track.world(sa, wlA - 0.02, ah, P[1]); Track.world(sb, wlB - 0.02, ah, P[2]); Track.world(sb, wlB - 1.8, ah, P[3]);
       quad('ao', P, [[1, 0], [0, 0], [0, 1], [1, 1]], cW);
@@ -1270,6 +1363,8 @@ function buildTrack() {
     if (anti) {
       Track.world(sa, -wrA, -0.6, P[0]); Track.world(sa, wlA, -0.6, P[1]); Track.world(sb, wlB, -0.6, P[2]); Track.world(sb, -wrB, -0.6, P[3]);
       quad('misc', P, [[0, 0], [1, 0], [1, 1], [0, 1]], C('#26305a'));
+    } else if (COURSE.terrain) {
+      // 地形のあるコース：土手は地形が受け持つ
     } else if (town && Track.world(sa, 0, 0, _a).y > 0.3) {
       // 下町：土手（草の斜面）。川の上だけは橋（床版）
       const yA = Track.world(sa, 0, 0, _a).y, yB = Track.world(sb, 0, 0, _b).y;
@@ -1307,6 +1402,10 @@ function buildTrack() {
     skirt: new THREE.MeshStandardMaterial({ color: '#9a948a', map: grainRep(0.1), roughness: 0.95 }),
     misc: new THREE.MeshStandardMaterial({ vertexColors: true, map: GRAIN, roughness: 0.9 }),
     tile: new THREE.MeshStandardMaterial({ color: '#c9b9a2', map: grainRep(0.3), roughness: 0.85 }),
+    shoulder: new THREE.MeshStandardMaterial({ color: '#9c978e', map: grainRep(0.3), roughness: 0.95 }),
+    sandroad: new THREE.MeshStandardMaterial({ color: '#d8c49c', map: grainRep(0.3), roughness: 1 }),
+    stone: new THREE.MeshStandardMaterial({ color: '#9a958c', map: grainRep(0.3), roughness: 0.85 }),
+    rail: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.55 }),
     gravel: new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: grainRep(0.5), roughness: 1 }),
     bank: new THREE.MeshStandardMaterial({ color: '#6f9a4a', map: grainRep(0.3), roughness: 0.95 }),
     ao: aoMaterial(),
@@ -1327,6 +1426,9 @@ function buildTrack() {
   applyPBR(MATS.wall, 'concrete', 2).then(r => r && ok());
   if (city) applyPBR(MATS.skirt, 'concrete', 3, { color: '#bdbab4' }); else applyPBR(MATS.skirt, 'rock', 3).then(r => r && ok());
   applyPBR(MATS.side, 'concrete', 1.6, { color: town ? '#b3aea6' : '#cfc9be' });
+  { const sh = { nikko: ['rock', 3, '#b3ad9f'], kyoto: ['concrete', 1.2, '#b9b2a4'], toyama: ['concrete', 3, '#f4f6fa'], tottori: ['concrete', 3, '#e6d2a4'] }[COURSE.id]; if (sh) applyPBR(MATS.shoulder, sh[0], sh[1], { color: sh[2] }); }
+  loadPBR('sand').then(p => { if (!p) return; const n = p.normalMap.clone(); n.repeat.set(1 / 3, 1 / 3); n.needsUpdate = true; MATS.sandroad.normalMap = n; MATS.sandroad.map = null; MATS.sandroad.color.set('#e9d3a4'); MATS.sandroad.needsUpdate = true; });
+  stoneTexture().then(t => { if (t) { MATS.stone.map = t; MATS.stone.color.set('#ffffff'); MATS.stone.needsUpdate = true; } });
   if (town) { applyPBR(MATS.tile, 'concrete', 0.8, { color: '#e2cfb2' }); applyPBR(MATS.bank, 'turf', 1.2, { color: '#b9d49a' }); applyPBR(MATS.gravel, 'concrete', 0.5, { color: '#dedbd3' }); }
   if (city) { applyPBR(MATS.roadAnti, 'asphalt', 4, { color: '#5a5f8c', roughness: 0.55 }); }
   loadPBR('asphalt').then(set => { if (!set) return; const n = set.normalMap.clone(); n.repeat.set(0.25, 0.25); n.needsUpdate = true; MATS.paint.normalMap = n; MATS.paint.map = null; MATS.paint.needsUpdate = true; });
@@ -1342,7 +1444,7 @@ function buildTrack() {
   for (const p of FEAT.dash) grp.add(panel(p.s, p.d, 6.5, 6, dashTex));
   const jt = arrowTexture('#80deea', '#00838f');
   for (const j of FEAT.jump) grp.add(panel(j.s - 6, 0, ROAD * 2, 6, jt));
-  grp.add(panel(FEAT.glide.top - 7, 0, ROAD * 2, 7, arrowTexture('#b388ff', '#311b92')));
+  if (FEAT.glide.top > 0) grp.add(panel(FEAT.glide.top - 7, 0, ROAD * 2, 7, arrowTexture('#b388ff', '#311b92')));
   for (const p of FEAT.bumpers) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.4, 16), new THREE.MeshStandardMaterial({ color: '#7ff7ff', emissive: '#00bcd4', emissiveIntensity: 1.0 }));
     Track.world(p.s, p.d, 1.2, m.position); Track.frame(p.s, _t, _n, _u); m.quaternion.setFromUnitVectors(_a.set(0, 1, 0), _u); m.castShadow = HQ; grp.add(m);
@@ -1351,7 +1453,7 @@ function buildTrack() {
   const gate = new THREE.Group();
   const pm = new THREE.MeshStandardMaterial({ color: '#eceff1', metalness: 0.6, roughness: 0.35 });
   for (const x of [ROAD + 2.5, -ROAD - 2.5]) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 10, 1.1), pm); p.position.set(x, 5, 0); p.castShadow = HQ; gate.add(p); }
-  const banner = new THREE.Mesh(new THREE.BoxGeometry(ROAD * 2 + 6.5, 2.4, 0.7), new THREE.MeshStandardMaterial({ map: textTexture(town ? 'ひなた通り GP' : city ? 'NEON CITY' : 'CORAL BAY', town ? '#7a1f1f' : city ? '#1a1a2e' : '#ff5a1f', town ? '#fff4d6' : city ? '#ffd23f' : '#fff'), roughness: 0.6 }));
+  const banner = new THREE.Mesh(new THREE.BoxGeometry(ROAD * 2 + 6.5, 2.4, 0.7), new THREE.MeshStandardMaterial({ map: textTexture(COURSE.name + ' GP', '#7a1f1f', '#fff4d6'), roughness: 0.6 }));
   banner.position.set(0, 9.2, 0); banner.castShadow = HQ; gate.add(banner);
   Track.world(1, 0, 0, gate.position); Track.frame(1, _t, _n, _u); gate.lookAt(_a.copy(gate.position).sub(_t));
   grp.add(gate);
@@ -1398,6 +1500,19 @@ function arrowTexture(c1, c2) {
   g.fillStyle = c2; g.fillRect(0, 0, 64, 64); g.fillStyle = c1;
   for (let y = 0; y < 64; y += 32) { g.beginPath(); g.moveTo(8, y + 28); g.lineTo(32, y + 6); g.lineTo(56, y + 28); g.lineTo(46, y + 28); g.lineTo(32, y + 16); g.lineTo(18, y + 28); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// 石畳（京都の坂）：石の並びを描いた模様（UVは1m単位）
+function stoneTexture() {
+  if (stoneTexture.t) return Promise.resolve(stoneTexture.t);
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#6f6a62'; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 64) for (let x = -(y / 64 % 2) * 48; x < 512; x += 96) {
+    const v = 120 + Math.random() * 50; g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.fillRect(x + 3, y + 3, 90, 58);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x + 3, y + 3, 90, 6);
+  }
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.08})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 3, 1 / 3); t.anisotropy = ANISO;
+  return Promise.resolve(stoneTexture.t = t);
 }
 function textTexture(txt, bg, fg) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d');
@@ -1651,6 +1766,7 @@ function syncKartMeshes() {
 function renderFrame(dt, now) {
   SKY_U.time.value = now;
   if (WATER_N) { WATER_N.offset.x = now * 0.012; WATER_N.offset.y = now * 0.02; }
+  animateFlows(1 / 60);
   const L = Track.L;
   for (const k of G.karts) {
     const m = kartMeshes[k.i]; if (!m) continue;
@@ -2054,7 +2170,7 @@ function setCourse(id, tod) {
     WATER_N = null;
     loadCourse(id);
     buildTrack();
-    buildTownScenery();
+    ({ tokyo: buildTownScenery, nikko: buildNikkoScenery, kyoto: buildKyotoScenery, toyama: buildToyamaScenery, tottori: buildTottoriScenery }[COURSE.scenery] || buildTownScenery)();
     mapBase = null;
   }
   applyTOD(tod);
@@ -2071,16 +2187,19 @@ function applyPR() {
   const pr = Math.max(0.5, basePR() * PERF.scale);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); resize(); }
 }
-function perfDegrade() {
-  if (PERF.scale > 0.7) { PERF.scale = Math.max(0.65, PERF.scale - 0.12); applyPR(); return true; }
-  if (POST.on && POST.samples > 0) { POST.samples = 0; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } return true; }
-  if (POST.on && POST.bloomOn) { POST.bloomOn = false; return true; }
+function perfDegrade() { // 画質の落とし方：まず目立たないものから。解像度は最後に少しだけ
+  if (PERF.scale > 1) { PERF.scale = 1; applyPR(); return true; }
   if (HQ && sun.castShadow && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } return true; }
-  if (PERF.scale > 0.5) { PERF.scale = Math.max(0.5, PERF.scale - 0.1); applyPR(); return true; }
+  if (POST.on && POST.bloomOn) { POST.bloomOn = false; return true; }
+  if (POST.on && POST.samples > 2) { POST.samples = 2; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } return true; }
+  if (PERF.scale > 0.86) { PERF.scale = 0.85; applyPR(); return true; }
+  if (POST.on && POST.samples > 0) { POST.samples = 0; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } return true; }
+  if (PERF.scale > 0.76) { PERF.scale = 0.75; applyPR(); return true; }
   return false;
 }
-function perfImprove() {
-  if (PERF.scale < 1) { PERF.scale = Math.min(1, PERF.scale + 0.08); applyPR(); }
+function perfImprove() { // 余裕があれば元に戻し、高精細な画面でなければ少しだけ高い解像度で描く
+  const dpr = window.devicePixelRatio || 1, top = HQ && dpr < 1.5 && G.players.length <= 1 ? 1.3 : 1;
+  if (PERF.scale < top) { PERF.scale = Math.min(top, PERF.scale + 0.1); applyPR(); }
 }
 // レース中、1秒ごとに速さを測る
 function perfSample(dt) {
@@ -2089,8 +2208,8 @@ function perfSample(dt) {
   const fps = PERF.frames / PERF.acc; PERF.fps = fps; PERF.acc = 0; PERF.frames = 0;
   if (PERF.el) PERF.el.textContent = `${fps.toFixed(0)} fps  解像度${Math.round(PERF.scale * 100)}%${POST.on ? '' : ' 軽量'}${POST.on && !POST.samples ? ' AA切' : ''}${POST.on && !POST.bloomOn ? ' にじみ切' : ''}`;
   if (PERF.wait > 0) { PERF.wait--; return; }
-  if (fps < 50) { PERF.fast = 0; if (++PERF.slow >= 2) { PERF.slow = 0; if (perfDegrade()) PERF.wait = 2; } }
-  else if (fps > 58.5) { PERF.slow = 0; if (++PERF.fast >= 6) { PERF.fast = 0; perfImprove(); PERF.wait = 2; } }
+  if (fps < 46) { PERF.fast = 0; if (++PERF.slow >= 3) { PERF.slow = 0; if (perfDegrade()) PERF.wait = 2; } }
+  else if (fps > 57) { PERF.slow = 0; if (++PERF.fast >= 5) { PERF.fast = 0; perfImprove(); PERF.wait = 2; } }
   else { PERF.slow = 0; PERF.fast = 0; }
 }
 if (Q.has('fps')) { PERF.el = document.createElement('div'); Object.assign(PERF.el.style, { position: 'fixed', right: '6px', bottom: '6px', zIndex: 99, font: '700 12px sans-serif', color: '#fff', background: 'rgba(0,0,0,.55)', padding: '3px 6px', borderRadius: '6px', pointerEvents: 'none' }); document.body.append(PERF.el); }
@@ -2474,7 +2593,7 @@ function buildTownScenery() {
 
   // ---- 地面・川 ----
   const groundM = new THREE.MeshStandardMaterial({ color: '#77767a', map: grainRep(0.08), roughness: 0.95 });
-  const gW = 3200;
+  const gW = 7000;
   for (const [x0, x1] of [[-gW / 2, RIV.x0], [RIV.x1, gW / 2]]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, gW).rotateX(-Math.PI / 2), groundM); g.position.set((x0 + x1) / 2, -0.06, 0); g.receiveShadow = true; add(g); }
   applyPBR(groundM, 'asphalt', 0, { repeat: [gW / 7, gW / 7], color: '#a09d98' });
   const RY = -2.3;
@@ -2537,23 +2656,28 @@ function buildTownScenery() {
   const sAt = (x, z) => Track.sAt(x, z), sideOf = (s, x, z) => { Track.world(s, 6, 0, _a); const p = Track.world(s, 0, 0, _b); return ((_a.x - p.x) * (x - p.x) + (_a.z - p.z) * (z - p.z)) > 0 ? 1 : -1; };
   const L = Track.L;
 
-  // ---- 神社（ヘアピン内側の近道＝境内） ----
+  // ---- 浅草寺ふうの境内（ヘアピン内側の近道）：本堂・五重塔・常香炉 ----
   { const sm = (SC.s0 + SC.s1) / 2 + 2, wr = Track.wr(sm);
     const at = (s, dd) => Track.world(s, dd, 0, V()), yaw = facing(sm, -1);
-    const p = at(sm, -(wr + 1.6)); put('torii', p.x, p.z, yaw, 0.08, 1.9);
-    const h = at(sm, -(wr + 18)); put('hokora', h.x, h.z, yaw); rectMark(h.x, h.z, yaw, 9, 15);
-    for (const dz of [-1, 1]) { const k = at(sm + dz * 4.2, -(wr + 4)); put(dz > 0 ? 'komaA' : 'komaU', k.x, k.z, yaw, 0.08, 1.3); }
-    for (const dz of [-1, 1]) for (const dd of [7, 11]) { const k = at(sm + dz * 4.6, -(wr + dd)); put('toro', k.x, k.z, yaw, 0.08, 1.15); }
-    const cz = at(sm - 7.5, -(wr + 9)); put('chozu', cz.x, cz.z, yaw + Math.PI / 2, 0.08, 1.4);
+    const hp = at(sm, -(wr + 21)); const hd = hall(28, 18, 7.5, 8, { wall: '#8c3b2b', pillar: '#b8322a' }); hd.position.set(hp.x, 0, hp.z); hd.rotation.y = yaw; add(hd); rectMark(hp.x, hp.z, yaw, 34, 24);
+    const pp = at(sm + 30, -(wr + 13)); const pg = pagoda(5, 7, 36); pg.position.set(pp.x, 0, pp.z); pg.rotation.y = yaw; add(pg); rectMark(pp.x, pp.z, 0, 12, 12);
+    { const kp = at(sm, -(wr + 7)), kg = new THREE.Group(), bronze = stdM('#4d4a3e', 0.5, 0.7); // 常香炉（線香の煙）
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.0, 1.2, 12), bronze); bowl.position.y = 1.4; kg.add(bowl);
+      const lid = new THREE.Mesh(hipRoof(2.2, 2.2, 1.0, 0.5, 0.3), bronze); lid.position.y = 3.2; kg.add(lid);
+      for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.4, 6), bronze); c.position.set(x, 2.5, z); kg.add(c); }
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.8, 8), stdM('#9e978a', 0.9)); legs.position.y = 0.4; kg.add(legs);
+      const smoke = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), new THREE.MeshBasicMaterial({ color: '#e8e6e0', transparent: true, opacity: 0.25, depthWrite: false })); smoke.scale.set(1, 2.4, 1); smoke.position.y = 6; kg.add(smoke);
+      kg.position.set(kp.x, 0, kp.z); kg.traverse(o => { if (o.isMesh && o !== smoke) o.castShadow = HQ; }); add(kg); }
+    for (const dz of [-1, 1]) for (const dd of [10, 15]) { const k = at(sm + dz * 5.5, -(wr + dd)); put('toro', k.x, k.z, yaw, 0.08, 1.2); }
+    const cz = at(sm - 11, -(wr + 9)); put('chozu', cz.x, cz.z, yaw + Math.PI / 2, 0.08, 1.4);
     for (const s of [SC.s0 + 18, SC.s0 + 34, SC.s1 - 34, SC.s1 - 18]) { const t = at(s, -(Track.wr(s) + 0.9)); put('toro', t.x, t.z, facing(s, -1), 0.08, 1.05); }
-    // 境内の木（桜としだれ桜、大きな常緑樹）
-    for (const [ds, dd, k] of [[-16, 10, 'sakura'], [16, 12, 'shidare'], [-10, 26, 'sakura'], [12, 28, 'sakura']]) { const t = at(sm + ds, -(wr + dd)); put(k, t.x, t.z, rand(0, 6.28), 0.08, rand(0.85, 1.05)); rectMark(t.x, t.z, 0, 6, 6); }
+    for (const [ds, dd, k] of [[-26, 12, 'sakura'], [-22, 34, 'sakura'], [24, 36, 'shidare'], [44, 22, 'sakura']]) { const t = at(sm + ds, -(wr + dd)); put(k, t.x, t.z, rand(0, 6.28), 0.08, rand(0.85, 1.05)); rectMark(t.x, t.z, 0, 6, 6); }
     // 境内の範囲は家を建てない
-    const c = at(sm, -(wr + 14)); rectMark(c.x, c.z, yaw, 46, 34);
+    const c = at(sm, -(wr + 16)); rectMark(c.x, c.z, yaw, 60, 40);
     // 石畳の参道
     const pathM = new THREE.MeshStandardMaterial({ color: '#b9b2a4', map: grainRep(0.4), roughness: 0.9 }); applyPBR(pathM, 'concrete', 0, { repeat: [1, 6], color: '#d4ccbd' });
-    const path = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 17).rotateX(-Math.PI / 2), pathM); const pc = at(sm, -(wr + 8.5)); path.position.set(pc.x, 0.02, pc.z); path.rotation.y = yaw; path.receiveShadow = true; add(path);
-    const gravel = new THREE.Mesh(new THREE.PlaneGeometry(40, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: grainRep(0.5), roughness: 1 })); const gc = at(sm, -(wr + 14)); gravel.position.set(gc.x, -0.02, gc.z); gravel.rotation.y = yaw; gravel.receiveShadow = true; add(gravel);
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 20).rotateX(-Math.PI / 2), pathM); const pc = at(sm, -(wr + 10)); path.position.set(pc.x, 0.02, pc.z); path.rotation.y = yaw; path.receiveShadow = true; add(path);
+    const gravel = new THREE.Mesh(new THREE.PlaneGeometry(64, 44).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#cfc6b4', map: grainRep(0.5), roughness: 1 })); const gc = at(sm, -(wr + 18)); gravel.position.set(gc.x, -0.02, gc.z); gravel.rotation.y = yaw; gravel.receiveShadow = true; add(gravel);
     applyPBR(gravel.material, 'concrete', 0, { repeat: [14, 10], color: '#dedbd3' });
   }
 
@@ -2650,11 +2774,41 @@ function buildTownScenery() {
     for (const side of [1, -1]) frontage(s0 + 1, s1 - 1, side, shopPick, { set: 0.6, props: 0.45, gap: [0, 0.25] });
   }
 
+  // ---- 仲見世（朱色の小さな店がすきまなく並ぶ） ----
+  const nm = { walls: GeoBuf(), roofs: GeoBuf() };
+  function nakamise(s0, s1) {
+    for (const side of [1, -1]) for (let s = s0; s + 3.6 < s1; s += 3.7) {
+      const sc = s + 1.8, wall = side > 0 ? Track.wl(sc) : Track.wr(sc); Track.world(sc, side * (wall + 0.9 + 2.6), 0, _a); const yaw = facing(sc, side);
+      if (!rectFree(_a.x, _a.z, yaw, 3.0, 4.6)) continue; rectMark(_a.x, _a.z, yaw, 3.6, 5.2);
+      gbGable(nm.walls, nm.roofs, _a.x, _a.z, yaw, 3.6, 5.2, 3.3, 0.9, 0.55, 3.6 * 4, 3.3);
+      if (Math.random() < 0.5) { Track.world(sc, side * (wall + 0.6), 2.9, _c); put('chochin', _c.x, _c.z, yaw, 2.2); }
+    }
+  }
+  function nakamiseTexture() {
+    const [c, g] = cvs(1024, 256), [e, ge] = cvs(512, 128); ge.fillStyle = '#000'; ge.fillRect(0, 0, 512, 128);
+    const goods = ['人形焼', '扇子', 'せんべい', '和小物', '雷おこし', 'おもちゃ', '手ぬぐい', 'きびだんご'];
+    for (let i = 0; i < 4; i++) { const x = i * 256;
+      g.fillStyle = '#b8322a'; g.fillRect(x, 0, 256, 256); g.fillStyle = '#efe6d2'; g.fillRect(x + 8, 10, 240, 44); g.fillStyle = '#7a1f1f'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pick(goods), x + 128, 33);
+      const gl = g.createLinearGradient(0, 62, 0, 256); gl.addColorStop(0, '#f3d9a6'); gl.addColorStop(1, '#9a6b3c'); g.fillStyle = gl; g.fillRect(x + 10, 62, 236, 186);
+      for (let k = 0; k < 18; k++) { g.fillStyle = `hsl(${rand(0, 360)},${rand(40, 80)}%,${rand(40, 70)}%)`; g.fillRect(x + 16 + (k % 6) * 38, 80 + Math.floor(k / 6) * 52, 28, 34); }
+      ge.fillStyle = '#ffdca8'; ge.globalAlpha = 0.85; ge.fillRect(x / 2 + 5, 31, 118, 93); ge.globalAlpha = 1; }
+    noiseFill(g, 1024, 256, 0.06, 3000); return { map: ctex(c), emissiveMap: ctex(e) };
+  }
+
   // ---- 道沿いの店・建物 ----
   { const shopPick = () => Math.random() < 0.1 ? 'pharmacy' : Math.random() < 0.12 ? 'shophouse' : Math.random() < 0.2 ? pick(['diner', 'clinic']) : pick(SHOP_ONE);
     const sStart = L - sAt(0, 60) > 0 ? sAt(0, 60) : L - 100;
-    // 交番（スタート直後）、お寺（スタート前）
-    { const s = sAt(0, 40), side = sideOf(s, -50, 40); frontage(s - 12, s + 14, side, ['temple'], { set: 3, upper: false }); }
+    // 雷門と仲見世（スタートの前後）
+    { const sg = sAt(0, 22); const gate = bigGate(2 * WALL + 4, 13.5, 8, { lantern: true, lanternText: '雷門' }); Track.world(sg, 0, 0, gate.position); Track.frame(sg, _t, _n, _u); gate.rotation.y = Math.atan2(_t.x, _t.z); add(gate);
+      for (const side of [1, -1]) { Track.world(sg, side * (WALL + 3.5), 0, _a); rectMark(_a.x, _a.z, gate.rotation.y, 8, 10); }
+      // 人力車
+      const rk = new THREE.Group(), blk = stdM('#1c1c1e', 0.4, 0.3), redS = stdM('#a3201b', 0.6);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.8), redS); seat.position.set(0, 1.1, 0); rk.add(seat);
+      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.15, 10, 1, true, 0, Math.PI), blk); hood.rotation.z = Math.PI / 2; hood.position.set(0, 1.5, -0.2); rk.add(hood);
+      for (const x of [-0.65, 0.65]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 18), blk); w.rotation.y = Math.PI / 2; w.position.set(x, 0.62, 0); rk.add(w); const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 2.2), blk); bar.position.set(x * 0.8, 0.85, 1.2); rk.add(bar); }
+      for (const [ds, side] of [[-9, 1], [-14, 1], [-11, -1]]) { const r = rk.clone(); Track.world(sg + ds, side * (WALL + 1.8), 0, r.position); r.rotation.y = gate.rotation.y + side * 1.2; add(r); } }
+    nakamise(sAt(0, 10), L - 0.5); nakamise(0.5, sAt(0, -76));
+    // 交番（スタート直後）
     { const s = 30; frontage(s, s + 12, sideOf(s, 50, -70), ['koban'], { set: 0.8, upper: false }); }
     // 商店街の入口〜スタート前（屋根なし）
     for (const side of [1, -1]) { frontage(sStart, L - 0.5, side, shopPick, { props: 0.35 }); frontage(0.5, ARC.s0 - 2, side, shopPick, { props: 0.35 }); }
@@ -2696,7 +2850,7 @@ function buildTownScenery() {
     for (const [y, r] of [[220, 13], [300, 9]]) { const dk = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.8, 9, 16), new THREE.MeshStandardMaterial({ color: '#c9d2d9', metalness: 0.5, roughness: 0.3 })); dk.position.y = y; tw.add(dk); }
     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.4, 70, 6), tm); ant.position.y = 400; tw.add(ant);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), glow(new THREE.MeshStandardMaterial({ color: '#ff5a4a', emissive: '#ff3b30', emissiveIntensity: 1 }), { day: 0.2, evening: 1.5, night: 3 })); tip.position.y = 436; tw.add(tip);
-    tw.position.set(-760, 0, -1180); add(tw); }
+    tw.position.set(640, 0, -520); add(tw); }
 
   // 家の外壁・屋根をまとめて作る
   const facadeMat = v => { const t = townFacade(v); return glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.9 }), { day: 0, evening: 0.35, night: 0.9 }, 'emissiveIntensity', 1); };
@@ -2741,7 +2895,7 @@ function buildTownScenery() {
       let prev = null;
       for (let s = 2; s < L; s += 2.4) {
         const skip = inArc(s) || inSC(s) || Track.inGap(s) || Track.inGap(s + 2.4) || Track.wrap(s) < 14 || Track.wrap(s) > L - 14;
-        Track.world(s, 0, 0, _a); const nearRail = Math.abs(_a.z - RZ) < 6;
+        Track.world(s, 0, 0, _a); const nearRail = Math.abs(_a.z - RZ) < 6 || (_a.x > RIV.x0 - 3 && _a.x < RIV.x1 + 3 && _a.y > 0.3);
         if (skip || nearRail) { prev = null; continue; }
         const dd = side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.12), p = Track.world(s, dd, 0.25, V());
         posts.push([p.x, p.y, p.z, 0]);
@@ -2761,6 +2915,27 @@ function buildTownScenery() {
     for (let s = 40; s < L; s += 97) { if (inArc(s) || inSC(s) || Track.world(s, 0, 0, _a).y > 0.3) continue; const side = Math.random() < 0.5 ? 1 : -1, wall = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (wall + 0.7), 0, _a); put(Math.random() < 0.6 ? 'vending' : 'postbox', _a.x, _a.z, facing(s, side)); }
   }
 
+  if (nm.walls.p.length) { const t = nakamiseTexture(); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.8 }), { day: 0.15, evening: 0.6, night: 1 }, 'emissiveIntensity', 1); const me = gbMesh(nm.walls, m, 3); me.castShadow = HQ; me.receiveShadow = true; add(me);
+    const rm = gbMesh(nm.roofs, new THREE.MeshStandardMaterial({ map: roofTexture(2), color: '#9fc0b0', roughness: 0.6, metalness: 0.3 })); rm.castShadow = HQ; add(rm); }
+  // ---- 隅田川：屋形船と赤い橋 ----
+  { const cx = (RIV.x0 + RIV.x1) / 2;
+    const boat = () => { const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.2, 17), stdM('#5a3a26', 0.7)); hull.position.y = 0.3; b.add(hull);
+      const t = textCanvasTex([['', 10]], 64, 64, '#f2e6c8', '#000'); const cab = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.0, 13), glow(stdM('#f2e6c8', 0.7, 0, { emissive: '#ffd59a', emissiveIntensity: 0.2 }), { day: 0.1, evening: 0.7, night: 1.2 })); cab.position.y = 1.9; b.add(cab);
+      const roof = new THREE.Mesh(hipRoof(3.6, 13, 0.9, 0.4, 0.15), stdM('#2c2c30', 0.6)); roof.position.y = 2.9; b.add(roof);
+      for (let k = 0; k < 7; k++) for (const x of [-1.95, 1.95]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), glow(stdM('#d22a1f', 0.6, 0, { emissive: '#ff4a2a', emissiveIntensity: 0.5 }), { day: 0.2, evening: 1, night: 1.6 })); l.position.set(x, 2.7, -6 + k * 2); b.add(l); }
+      b.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); return b; };
+    for (const z of [-40, 60, 320, -330]) { const b = boat(); b.position.set(cx + rand(-6, 6), -2.3, z); b.rotation.y = rand(-0.15, 0.15); add(b); }
+    // 赤いアーチ橋（川の上の道）
+    const red = stdM('#c0392b', 0.5, 0.3);
+    for (let s = 0; s < L; s += 1) { Track.world(s, 0, 0, _a); if (_a.x > RIV.x0 - 2 && _a.x < RIV.x1 + 2 && _a.y > 0.3 && !Track.inGap(s)) { // 橋の区間
+        const sA = s; let sB = s; while (sB < L) { Track.world(sB, 0, 0, _b); if (!(_b.x > RIV.x0 - 2 && _b.x < RIV.x1 + 2)) break; sB += 1; }
+        for (const side of [1, -1]) { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, ss = lerp(sA - 2, sB + 2, t), w = (side > 0 ? Track.wl(ss) : Track.wr(ss)) + 0.5; Track.world(ss, side * w, -1.2 - (1 - Math.sin(Math.PI * t)) * 2.8, _c); pts.push(_c.clone()); }
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.45, 8), red); tube.castShadow = HQ; add(tube);
+          for (let ss = sA; ss <= sB; ss += 2.5) { const w = (side > 0 ? Track.wl(ss) : Track.wr(ss)) + 0.15; Track.world(ss, side * w, 0, _c); const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 0.18), red); p.position.copy(_c); p.position.y += 0.55; add(p); }
+          const a0 = Track.world(sA, side * ((side > 0 ? Track.wl(sA) : Track.wr(sA)) + 0.15), 1.1, V()), a1 = Track.world(sB, side * ((side > 0 ? Track.wl(sB) : Track.wr(sB)) + 0.15), 1.1, V());
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, a0.distanceTo(a1)), red); rail.position.copy(a0).add(a1).multiplyScalar(0.5); rail.lookAt(a1); add(rail); }
+        s = sB + 5; } }
+  }
   // ---- モデルを並べる ----
   ASSET_STATE.models = 0; ASSET_STATE.modelsWant = Object.keys(PL).filter(k => k !== 'house').length;
   const big = ['sento', 'koba', 'temple', 'hokora', 'koban', 'postoffice', 'apartment', 'danchi', 'zakkyo', 'office', 'shophouse', 'pharmacy', 'diner', 'clinic', 'torii'];
@@ -2777,6 +2952,637 @@ function buildTownScenery() {
 BMODELS.sakura.far = BMODELS.shidare.far = 420;
 BMODELS.vending = BMODELS.vending || { w: 3.8, d: 0.8, h: 1.8, ox: -1.9, oz: -0.4, far: 260 };
 BMODELS.house = { w: 7.6, d: 7.8, h: 7.6, ox: -3.8, oz: -3.9 };
+// ================= 地形のあるコースの共通部品（地形・森・水・和風の建物） =================
+const stdM = (color, rough = 0.85, metal = 0, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal }, extra));
+const smooth01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// なめらかなノイズ（値ノイズ＋fbm）
+const NOISE = (() => {
+  const P = new Float32Array(512); for (let i = 0; i < 512; i++) P[i] = Math.random();
+  const h = (x, z) => P[((x * 73856093) ^ (z * 19349663)) & 511];
+  const n = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+    return lerp(lerp(h(xi, zi), h(xi + 1, zi), u), lerp(h(xi, zi + 1), h(xi + 1, zi + 1), u), v); };
+  return { n, fbm: (x, z, o = 4) => { let a = 0, f = 1, s = 0, w = 0.5; for (let i = 0; i < o; i++) { a += n(x * f, z * f) * w; s += w; f *= 2.03; w *= 0.5; } return a / s; } };
+})();
+
+// コースの中心線にいちばん近い点（距離・高さ・s・道の半幅）
+function trackIndex(step = 2) {
+  const C = 20, map = new Map(), S = [];
+  const key = (ix, iz) => (ix + 2000) * 8000 + (iz + 2000);
+  for (let s = 0; s < Track.L; s += step) {
+    Track.world(s, 0, 0, _a); const i = S.length; S.push(_a.x, _a.z, _a.y, s, Math.max(Track.wl(s), Track.wr(s)));
+    const k = key(Math.floor(_a.x / C), Math.floor(_a.z / C)); (map.get(k) || map.set(k, []).get(k)).push(i);
+  }
+  const out = { d: 0, y: 0, s: 0, w: 0 };
+  return {
+    nearest(x, z, maxR) {
+      const r = Math.ceil(maxR / C), ix = Math.floor(x / C), iz = Math.floor(z / C); let best = maxR * maxR, bi = -1;
+      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const l = map.get(key(ix + a, iz + b)); if (!l) continue; for (const i of l) { const dx = S[i] - x, dz = S[i + 1] - z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } } }
+      if (bi < 0) return null; out.d = Math.sqrt(best); out.y = S[bi + 2]; out.s = S[bi + 3]; out.w = S[bi + 4]; return out;
+    },
+  };
+}
+
+// 2種類の素材を混ぜる地形の材質（tw=0：A、1：B）。UVはワールド座標
+function terrainMaterial(nameA, tileA, colA, nameB, tileB, colB) {
+  const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
+  const U = { tA: { value: white }, tB: { value: white }, sA: { value: 1 / tileA }, sB: { value: 1 / tileB }, cA: { value: new THREE.Color(colA) }, cB: { value: new THREE.Color(colB) } };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute float tw;\nvarying float vTw;\nvarying vec3 vWp;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvTw = tw; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'uniform sampler2D tA; uniform sampler2D tB; uniform float sA; uniform float sB; uniform vec3 cA; uniform vec3 cB; varying float vTw; varying vec3 vWp;\n' +
+      sh.fragmentShader.replace('#include <map_fragment>', 'vec3 ta = texture2D(tA, vWp.xz * sA).rgb * cA; vec3 tb = texture2D(tB, vWp.xz * sB).rgb * cB; float bw = smoothstep(0.0, 1.0, clamp(vTw, 0.0, 1.0)); diffuseColor.rgb *= mix(ta, tb, bw) * (0.92 + 0.16 * texture2D(tA, vWp.xz * sA * 0.07).g);');
+  };
+  m.customProgramCacheKey = () => 'terrain2';
+  if (nameA) loadPBR(nameA).then(p => { if (p) U.tA.value = p.map; });
+  if (nameB) loadPBR(nameB).then(p => { if (p) U.tB.value = p.map; });
+  return m;
+}
+
+// 地形：自然の高さ nat(x,z) を、コースの近くでは道の高さに合わせる
+function buildTerrain(root, o) {
+  const N = Math.round(o.size / o.cell) + 1, x0 = o.cx - o.size / 2, z0 = o.cz - o.size / 2;
+  const idx = o.idx || trackIndex(2), H = new Float32Array(N * N), near = new Float32Array(N * N).fill(1e9);
+  const tun = o.tunnel || [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = x0 + i * o.cell, z = z0 + j * o.cell;
+    let h = o.nat(x, z);
+    const nr = idx.nearest(x, z, (o.blend || 40) + 24);
+    if (nr) {
+      near[j * N + i] = nr.d - nr.w;
+      const edge = nr.w + 1.2;
+      if (tun.some(r => nr.s > r.s0 + 6 && nr.s < r.s1 - 6) && nr.d < 42) h = Math.max(h, nr.y + lerp(14, 4, smooth01(18, 42, nr.d)));
+      else { const t = smooth01(edge, edge + (o.blend || 40), nr.d), roadH = nr.d < nr.w - 0.6 ? nr.y - 0.7 : nr.y - 0.1; h = lerp(roadH, h, t); }
+    }
+    if (o.carve) h = o.carve(x, z, h, nr ? nr.d : 1e9);
+    H[j * N + i] = h;
+  }
+  const g = new THREE.PlaneGeometry(o.size, o.size, N - 1, N - 1); g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position; // PlaneGeometry は左上（-x,-z）から並ぶ
+  for (let v = 0; v < pos.count; v++) { const i = v % N, j = Math.floor(v / N); pos.setXYZ(v, x0 + i * o.cell, H[j * N + i], z0 + j * o.cell); }
+  g.computeVertexNormals();
+  const nrm = g.attributes.normal, tw = new Float32Array(pos.count);
+  for (let v = 0; v < pos.count; v++) { const slope = 1 - nrm.getY(v); tw[v] = o.weight ? o.weight(pos.getX(v), pos.getZ(v), pos.getY(v), slope, near[v]) : 0; }
+  g.setAttribute('tw', new THREE.BufferAttribute(tw, 1));
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, o.material); mesh.receiveShadow = true; root.add(mesh);
+  if (o.farColor) { const far = new THREE.Mesh(new THREE.RingGeometry(o.size * 0.45, 9000, 48, 1).rotateX(-Math.PI / 2), stdM(o.farColor, 1)); far.position.set(o.cx, o.farY != null ? o.farY : -1, o.cz); root.add(far); }
+  const height = (x, z) => { // 地形の高さ（双一次補間）
+    const fx = (x - x0) / o.cell, fz = (z - z0) / o.cell, i = clamp(Math.floor(fx), 0, N - 2), j = clamp(Math.floor(fz), 0, N - 2), u = fx - i, w = fz - j;
+    return lerp(lerp(H[j * N + i], H[j * N + i + 1], u), lerp(H[(j + 1) * N + i], H[(j + 1) * N + i + 1], u), w);
+  };
+  const clear = (x, z) => { const fx = Math.round((x - x0) / o.cell), fz = Math.round((z - z0) / o.cell); if (fx < 0 || fz < 0 || fx >= N || fz >= N) return 1e9; return near[fz * N + fx]; };
+  return { height, clear, idx, mesh };
+}
+
+// 遠くまで続く森（軽い手作りの木を大量に）。kind: 'sugi' | 'pine' | 'snowfir' | 'broad'
+function scatterForest(root, T, o) {
+  const kinds = {
+    sugi: () => mergeGeos([new THREE.CylinderGeometry(0.25, 0.4, 6, 5).translate(0, 3, 0), new THREE.ConeGeometry(2.6, 9, 7).translate(0, 9, 0), new THREE.ConeGeometry(2.1, 7, 7).translate(0, 13.5, 0), new THREE.ConeGeometry(1.4, 5, 7).translate(0, 17.5, 0)]),
+    pine: () => mergeGeos([new THREE.CylinderGeometry(0.22, 0.35, 6, 5).translate(0, 3, 0), new THREE.SphereGeometry(3, 7, 5).scale(1.3, 0.55, 1.3).translate(0.8, 7, 0), new THREE.SphereGeometry(2.4, 7, 5).scale(1.3, 0.5, 1.3).translate(-0.8, 8.5, 0.6)]),
+    snowfir: () => mergeGeos([new THREE.CylinderGeometry(0.2, 0.3, 3, 5).translate(0, 1.5, 0), new THREE.ConeGeometry(2.4, 7, 7).translate(0, 5.5, 0), new THREE.ConeGeometry(1.6, 5, 7).translate(0, 9, 0)]),
+    broad: () => mergeGeos([new THREE.CylinderGeometry(0.25, 0.35, 4, 5).translate(0, 2, 0), new THREE.IcosahedronGeometry(3.2, 1).translate(0, 6, 0), new THREE.IcosahedronGeometry(2.4, 1).translate(1.6, 7, 1)]),
+  };
+  const geo = kinds[o.kind](), list = [];
+  for (let n = 0; n < o.count * 4 && list.length < o.count; n++) {
+    const x = o.cx + rand(-o.r, o.r), z = o.cz + rand(-o.r, o.r);
+    if (o.mask && !o.mask(x, z)) continue;
+    if (T.clear(x, z) < (o.gap || 8)) continue;
+    const y = T.height(x, z); if (o.minY != null && y < o.minY) continue; if (o.maxY != null && y > o.maxY) continue;
+    list.push([x, y - 0.3, z, rand(0, 6.28), rand(0.75, 1.35)]);
+  }
+  const m = stdM('#ffffff', 0.9, 0, { vertexColors: true });
+  const im = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  list.forEach(([x, y, z, r, sc], i) => { M.compose(_a.set(x, y, z), q.setFromAxisAngle(up, r), _b.set(sc, sc * rand(0.9, 1.15), sc)); im.setMatrixAt(i, M); im.setColorAt(i, c.set(o.color || '#2f4a2c').offsetHSL(rand(-0.02, 0.02), rand(-0.05, 0.05), rand(-0.05, 0.04))); });
+  // 幹は茶色：高さで色を分ける
+  const col = new Float32Array(geo.attributes.position.count * 3);
+  for (let i = 0; i < geo.attributes.position.count; i++) { const y = geo.attributes.position.getY(i), trunk = y < (o.kind === 'snowfir' ? 2.2 : o.kind === 'pine' ? 4.5 : 3.8); const snowTop = o.kind === 'snowfir' && geo.attributes.normal.getY(i) > 0.45; col.set(trunk ? [0.45, 0.33, 0.25] : snowTop ? [2.4, 2.4, 2.5] : [1, 1, 1], i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  im.castShadow = HQ && !!o.shadow; im.receiveShadow = true; root.add(im);
+  return list;
+}
+
+// モデルの木をコース沿いに（近くだけ本物のモデル）
+function treesAlong(T, put, keys, o) {
+  const out = [];
+  for (let s = o.s0 || 0; s < (o.s1 || Track.L); s += o.step) for (const side of [1, -1]) {
+    if (o.skip && o.skip(s)) continue;
+    if (Math.random() > (o.p || 0.8)) continue;
+    const wall = side > 0 ? Track.wl(s) : Track.wr(s), dd = side * (wall + rand(o.d0, o.d1));
+    Track.world(s, dd, 0, _a); if (T.clear(_a.x, _a.z) < o.d0 - 0.5 || (o.skipPt && o.skipPt(_a.x, _a.z))) continue;
+    const y = T.height(_a.x, _a.z); put(pick(keys), _a.x, _a.z, rand(0, 6.28), y - 0.2, rand(0.8, 1.1)); out.push([_a.x, _a.z]);
+  }
+  return out;
+}
+
+// ガードレールの支柱（白）
+function guardPosts(root, o = {}) {
+  const list = [];
+  for (let s = 2; s < Track.L; s += 4) { if (o.skip && o.skip(s)) continue; for (const side of [1, -1]) { const dd = side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.1); Track.world(s, dd, 0, _a); list.push([_a.x, _a.y, _a.z, 0]); } }
+  root.add(instAt(new THREE.CylinderGeometry(0.07, 0.07, 0.95, 6).translate(0, 0.47, 0), stdM('#e9eae7', 0.4, 0.5), list, false));
+}
+
+// 和風の建物の部品 -------------------------------------------------------
+// 反りのある屋根（四角い寄棟。w×dの床に、張り出し o、高さ h）
+function hipRoof(w, d, h, o, curl = 0.35) {
+  const W = w / 2 + o, D = d / 2 + o, p = [], add = (...v) => p.push(...v);
+  const ridge = Math.max(0.01, Math.max((w - d) / 2, w * (hipRoof.ridgeK || 0))), y0 = 0, y1 = h;
+  const edge = (x, z) => [x, y0 + curl * 0.6, z]; // 軒先は少し反る
+  const A = edge(-W, D), B = edge(W, D), Cc = edge(W, -D), Dd = edge(-W, -D), R1 = [-ridge, y1, 0], R2 = [ridge, y1, 0];
+  const tri = (a, b, c) => add(...a, ...b, ...c);
+  tri(A, B, R2); tri(A, R2, R1); tri(Cc, Dd, R1); tri(Cc, R1, R2); tri(B, Cc, R2); tri(Dd, A, R1);
+  tri(A, Dd, Cc); tri(A, Cc, B); // 裏
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
+}
+// 五重塔（levels 層）。中心が原点、高さ約 H
+function pagoda(levels = 5, base = 8, H = 32, colWall = '#c7402f', colRoof = '#3b3f45') {
+  const g = new THREE.Group(), wallM = stdM(colWall, 0.7), roofM = stdM(colRoof, 0.55, 0.3), dark = stdM('#3a2a20', 0.8), goldM = stdM('#c9a04a', 0.35, 0.8);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(base + 2, 1.2, base + 2), stdM('#b8b2a6', 0.9)); st.position.y = 0.6; g.add(st);
+  let y = 1.2; const lh = (H * 0.8 - 1.2) / levels;
+  for (let i = 0; i < levels; i++) {
+    const w = base * (1 - i * 0.07);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, lh * 0.5, w), i % 2 ? dark : wallM); body.position.y = y + lh * 0.25; g.add(body);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(w * 1.12, 0.3, w * 1.12), wallM); rail.position.y = y + 0.12; g.add(rail);
+    const r = new THREE.Mesh(hipRoof(w, w, lh * 0.36, w * 0.5, 0.55), roofM); r.position.y = y + lh * 0.5; g.add(r);
+    y += lh;
+  }
+  const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, H * 0.22, 8), goldM); sp.position.y = y + H * 0.11; g.add(sp);
+  for (let k = 0; k < 7; k++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 5, 12), goldM); ring.rotation.x = Math.PI / 2; ring.position.y = y + 0.8 + k * H * 0.025; g.add(ring); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = HQ; o.receiveShadow = true; } });
+  return g;
+}
+// 鳥居の形（朱色）。幅 w、高さ h。原点は中央の足元
+function toriiGeo(w = 6, h = 6.5, thick = 0.5) {
+  return mergeGeos([
+    new THREE.CylinderGeometry(thick * 0.5, thick * 0.6, h, 10).translate(-w / 2, h / 2, 0), new THREE.CylinderGeometry(thick * 0.5, thick * 0.6, h, 10).translate(w / 2, h / 2, 0),
+    new THREE.BoxGeometry(w + thick * 3.2, thick * 0.8, thick * 1.1).translate(0, h + thick * 0.4, 0), new THREE.BoxGeometry(w + thick * 1.2, thick * 0.55, thick * 0.7).translate(0, h * 0.82, 0),
+    new THREE.BoxGeometry(w + thick * 3.6, thick * 0.35, thick * 1.2).translate(0, h + thick * 0.95, 0),
+  ]);
+}
+// 朱色の楼門（雷門・陽明門ふう）。幅 w、高さ h、奥行き d。道路をまたぐ
+function bigGate(w, h, d, o = {}) {
+  const g = new THREE.Group(), red = stdM(o.col || '#b8322a', 0.65), roofM = stdM(o.roof || '#2f3338', 0.55, 0.35), wood = stdM('#5a3a28', 0.8);
+  for (const x of [-w / 2, -w / 2 + d * 0.5, w / 2 - d * 0.5, w / 2]) for (const z of [-d / 2, d / 2]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h * 0.62, 10), red); c.position.set(x, h * 0.31, z); g.add(c); }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, 1.1, d + 0.8), red); beam.position.y = h * 0.62; g.add(beam);
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, h * 0.16, d * 0.9), o.upperCol ? stdM(o.upperCol, 0.7) : wood); upper.position.y = h * 0.62 + h * 0.08 + 0.55; g.add(upper);
+  const r = new THREE.Mesh(hipRoof(w, d, h * 0.24, d * 0.55, 0.6), roofM); r.position.y = h * 0.62 + h * 0.16 + 0.55; g.add(r);
+  if (o.lantern) { // 大きな提灯
+    const lm = glow(stdM('#c4231d', 0.6, 0, { emissive: '#ff5a2a', emissiveIntensity: 0.2 }), { day: 0.1, evening: 0.6, night: 1 });
+    const L = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 3.6, 20), lm); L.position.y = h * 0.62 - 2.6; L.scale.set(1, 1, 1); g.add(L);
+    const bulge = new THREE.Mesh(new THREE.SphereGeometry(2.1, 20, 12), lm); bulge.scale.set(1, 0.8, 1); bulge.position.copy(L.position); g.add(bulge);
+    for (const dy of [-1.9, 1.9]) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.35, 20), stdM('#2a1d16', 0.5, 0.4)); ring.position.y = L.position.y + dy; g.add(ring); }
+    if (o.lanternText) { const t = textCanvasTex([[o.lanternText, 128, '900 150px serif']], 256, 256, '#c4231d', '#1d1210'); const pm = new THREE.MeshStandardMaterial({ map: t, transparent: false, roughness: 0.7 }); for (const z of [2.12, -2.12]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), pm); p.position.set(0, L.position.y, z); if (z < 0) p.rotation.y = Math.PI; g.add(p); } }
+  }
+  g.traverse(m => { if (m.isMesh) { m.castShadow = HQ; m.receiveShadow = true; } });
+  return g;
+}
+// 和風の建物（寺の本堂・お堂）：箱の壁＋大きな寄棟屋根
+function hall(w, d, hw, hr, o = {}) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w + 2, 1.2, d + 2), stdM('#bdb6a8', 0.9)); base.position.y = 0.6; g.add(base);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, hw, d), stdM(o.wall || '#7a3b2a', 0.8)); body.position.y = 1.2 + hw / 2; g.add(body);
+  for (let x = -w / 2; x <= w / 2 + 0.01; x += w / Math.max(2, Math.round(w / 4))) for (const z of [d / 2 + 0.3, -d / 2 - 0.3]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, hw, 8), stdM(o.pillar || '#b8322a', 0.7)); c.position.set(x, 1.2 + hw / 2, z); g.add(c); }
+  hipRoof.ridgeK = 0.3; const r = new THREE.Mesh(hipRoof(w, d, hr, Math.min(w, d) * 0.3, 0.8), stdM(o.roof || '#33373c', 0.55, 0.3)); hipRoof.ridgeK = 0; r.position.y = 1.2 + hw; g.add(r);
+  g.traverse(m => { if (m.isMesh) { m.castShadow = HQ; m.receiveShadow = true; } });
+  return g;
+}
+// 流れ落ちる水（滝）のテクスチャを動かす
+const FLOW_TEX = [];
+function flowTexture() {
+  const [c, g] = cvs(128, 256); g.fillStyle = '#cfe3ea'; g.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 260; i++) { const x = Math.random() * 128, y = Math.random() * 256, l = rand(20, 90); g.fillStyle = `rgba(255,255,255,${rand(0.3, 0.9)})`; g.fillRect(x, y, rand(1, 3), l); g.fillStyle = `rgba(120,160,175,${rand(0.1, 0.3)})`; g.fillRect(x + 3, y, 1, l * 0.6); }
+  const t = ctex(c, true, true); FLOW_TEX.push(t); return t;
+}
+function animateFlows(dt) { for (const t of FLOW_TEX) t.offset.y += dt * 1.6; }
+// 水面（川や湖）。mesh は呼び出し側で置く
+function waterMaterial(col = '#2c5a62', rep = 20) {
+  const wn = waterNormal().clone(); wn.repeat.set(rep, rep); wn.needsUpdate = true; WATER_N = wn;
+  return new THREE.MeshStandardMaterial({ color: col, roughness: 0.07, metalness: 0.1, normalMap: wn, normalScale: new THREE.Vector2(0.35, 0.35) });
+}
+// コースの s の範囲に沿った帯（スタート・終わりの s と、左右の d、高さ）
+function ribbonAlong(s0, s1, d0, d1, h, step = 2) {
+  const pos = [], uv = [];
+  for (let s = s0; s < s1; s += step) {
+    const sb = Math.min(s1, s + step), a = Track.world(s, d0, h, V()), b = Track.world(s, d1, h, V()), c = Track.world(sb, d1, h, V()), d = Track.world(sb, d0, h, V());
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z); uv.push(0, s / 4, 1, s / 4, 1, sb / 4, 0, s / 4, 1, sb / 4, 0, sb / 4);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+// 壁の帯（コースに沿った縦の面）：d の位置に高さ h0〜h1
+function wallAlong(s0, s1, dfn, h0fn, h1fn, step = 2, uScale = 6) {
+  const pos = [], uv = [];
+  for (let s = s0; s < s1; s += step) {
+    const sb = Math.min(s1, s + step);
+    const a = Track.world(s, dfn(s), h0fn(s), V()), b = Track.world(sb, dfn(sb), h0fn(sb), V()), c = Track.world(sb, dfn(sb), h1fn(sb), V()), d = Track.world(s, dfn(s), h1fn(s), V());
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+    const u0 = s / uScale, u1 = sb / uScale, v0 = h0fn(s) / uScale, v1 = h1fn(s) / uScale, v2 = h1fn(sb) / uScale, v3 = h0fn(sb) / uScale;
+    uv.push(u0, v0, u1, v3, u1, v2, u0, v0, u1, v2, u0, v1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+// 置いた物の向き：道の方を向く yaw
+function faceRoad(s, side) { Track.frame(s, _t, _n, _u); return Math.atan2(-side * _n.x, -side * _n.z); }
+// 町家（京都）や温泉宿の並び：木の格子の外壁
+function machiyaTexture(v = 0) {
+  if (CITY_TEX['machiya' + v]) return CITY_TEX['machiya' + v];
+  const W = 512, H = 384, [c, g] = cvs(W, H), [e, ge] = cvs(256, 192);
+  g.fillStyle = '#4a3527'; g.fillRect(0, 0, W, H); ge.fillStyle = '#000'; ge.fillRect(0, 0, 256, 192);
+  // 1階：格子戸とのれん
+  g.fillStyle = '#2e2119'; g.fillRect(0, H * 0.5, W, H * 0.5);
+  for (let x = 6; x < W; x += 9) { g.fillStyle = '#6b4b34'; g.fillRect(x, H * 0.52, 4, H * 0.44); }
+  g.fillStyle = '#e9e2d0'; g.fillRect(0, H * 0.44, W, 14); // 白い帯
+  const nc = pick(['#1d3b6b', '#7a1f1f', '#2f4f3a', '#3a2f55']); g.fillStyle = nc; g.fillRect(W * 0.35, H * 0.52, W * 0.3, H * 0.16);
+  g.fillStyle = '#ffffff'; g.font = '900 34px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pick(['茶', '甘', '菓', '和', '茶房', '京']), W * 0.5, H * 0.6);
+  ge.fillStyle = '#ffd59a'; ge.globalAlpha = 0.6; ge.fillRect(0, H * 0.26, 256, H * 0.22); ge.globalAlpha = 1;
+  // 2階：虫籠窓と白壁
+  g.fillStyle = '#d9cfb9'; g.fillRect(0, H * 0.1, W, H * 0.32);
+  for (let x = 40; x < W - 60; x += 150) { g.fillStyle = '#3a2a1f'; g.fillRect(x, H * 0.18, 90, H * 0.16); for (let k = 0; k < 10; k++) { g.fillStyle = '#d9cfb9'; g.fillRect(x + 5 + k * 9, H * 0.18, 3, H * 0.16); } ge.fillStyle = '#ffcf8a'; ge.fillRect(x / 2, H * 0.09, 45, H * 0.08); }
+  g.fillStyle = '#2b2b2e'; g.fillRect(0, 0, W, H * 0.1); // 庇
+  noiseFill(g, W, H, 0.08, 3000);
+  CITY_TEX['machiya' + v] = { map: ctex(c), emissiveMap: ctex(e) }; return CITY_TEX['machiya' + v];
+}
+// 町家の壁（3種類）をまとめてメッシュにする
+function machiyaMeshes(root, walls, roofs) {
+  walls.forEach((b, v) => { if (!b.p.length) return; const t = machiyaTexture(v); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.85 }), { day: 0, evening: 0.55, night: 1.1 }, 'emissiveIntensity', 1); const me = gbMesh(b, m, 4); me.castShadow = HQ; me.receiveShadow = true; root.add(me); });
+  if (roofs.p.length) { const rm = gbMesh(roofs, new THREE.MeshStandardMaterial({ map: roofTexture(0), roughness: 0.7, metalness: 0.15 })); rm.castShadow = HQ; root.add(rm); }
+}
+// 町家の列：GeoBuf に壁、屋根は別の GeoBuf
+function machiyaRow(walls, roofs, s0, s1, side, o = {}) {
+  let s = s0;
+  while (s < s1) {
+    const w = rand(6, 9), sc = s + w / 2; if (sc + w / 2 > s1) break;
+    const wall = side > 0 ? Track.wl(sc) : Track.wr(sc), dd = side * (wall + 0.6 + 5), y = Track.world(sc, 0, 0, _b).y;
+    Track.world(sc, dd, 0, _a); const yaw = faceRoad(sc, side);
+    if (o.ok && !o.ok(_a.x, _a.z)) { s += 3; continue; }
+    const wb = Array.isArray(walls) ? pick(walls) : walls, n0 = wb.p.length, r0 = roofs.p.length;
+    gbGable(wb, roofs, _a.x, _a.z, yaw, w, 10, rand(5.5, 6.6), 1.6, 0.7, 9, 6.8);
+    // 道の高さに合わせて持ち上げる（坂の町並み）
+    if (o.lift !== false) { for (let i = n0; i < wb.p.length; i += 3) wb.p[i + 1] += y - 0.2; for (let i = r0; i < roofs.p.length; i += 3) roofs.p[i + 1] += y - 0.2; }
+    if (o.mark) o.mark(_a.x, _a.z, yaw, w, 10);
+    s += w + rand(0, 0.4);
+  }
+}
+// ================= 栃木・日光（神橋・東照宮の参道・いろは坂・中禅寺湖と華厳の滝） =================
+const MODEL_DIMS = { sugi: [7.6, 7.9, 29.6], hinoki: [8.5, 8.6, 24.6], kuromatsu: [11.2, 10.8, 15.3], akamatsu: [9.2, 9.1, 20.3], momi: [7.2, 7.3, 19.7] };
+for (const [k, [w, d, h]] of Object.entries(MODEL_DIMS)) BMODELS[k] = { w, d, h, ox: -w / 2, oz: -d / 2, far: 420 };
+// モデルの置き場所をためて、最後にまとめて置く
+function modelPlacer(root) {
+  const PL = {};
+  const put = (key, x, z, yaw, y, sc) => (PL[key] = PL[key] || []).push([x, z, yaw, y, sc]);
+  const flush = (shadowKeys = []) => { ASSET_STATE.models = 0; ASSET_STATE.modelsWant = Object.keys(PL).length; for (const [k, l] of Object.entries(PL)) placeModels(root, k, l, shadowKeys.includes(k), ok => { if (ok) ASSET_STATE.models++; }); if (!ASSET_STATE.modelsWant) ASSET_STATE.modelsWant = 0; };
+  return { put, flush, PL };
+}
+function buildNikkoScenery() {
+  const root = new THREE.Group(); courseRoot.add(root);
+  const add = m => { root.add(m); return m; };
+  const MP = modelPlacer(root), put = MP.put, F = FEAT;
+  const LAKE_Y = F.lake.y, LZ = F.lake.z;
+  const riverBed = z => z < -132 ? 34.6 : z < -118 ? lerp(34.6, 5, smooth01(-132, -118, z)) : lerp(5, -3.4, clamp((z + 118) / 320, 0, 1));
+  const nat = (x, z) => {
+    const ax = Math.abs(x);
+    let h = clamp((205 - z) / 355, 0, 1) * 40;            // 北へ行くほど高い
+    h += Math.max(0, ax - 250) * 0.55 + Math.max(0, -440 - z) * 0.5; // 両側と北の山
+    h += Math.max(0, 1 - Math.hypot(x + 40, z + 760) / 520) * 300;  // 湖の向こうの大きな山
+    h += (NOISE.fbm(x / 140, z / 140) - 0.5) * (z > 170 ? 4 : 34);
+    if (z > -125 && z < 230) h -= Math.max(0, 80 - ax) * 0.28; // 川の谷
+    if (z > 160) h = lerp(h, 0, smooth01(160, 190, z));         // 温泉街は平ら
+    return h;
+  };
+  const inLake = (x, z) => z < LZ && Math.abs(x) < 430 && z > -560, lakeSide = (x, z) => z < -158 && Math.abs(x) < 430;
+  const T = buildTerrain(root, {
+    size: 1500, cx: 0, cz: -60, cell: 5, blend: 34, nat,
+    carve: (x, z, h) => {
+      if (inLake(x, z)) { const inside = Math.min(LZ - z, 430 - Math.abs(x), z + 560); h = lerp(h, Math.min(h, LAKE_Y - 3 - Math.min(10, (LZ - z) * 0.08)), smooth01(0, 50, inside)); }
+      if (Math.abs(x) < 13 && z > LZ - 2) h = Math.min(h, riverBed(z) - (Math.abs(x) < 9 ? 0 : -2));
+      return h;
+    },
+    weight: (x, z, h, slope) => slope > 0.32 || h < LAKE_Y - 1 && z < LZ ? 1 : 0,
+    material: terrainMaterial('grass', 5, '#9db87e', 'rock', 7, '#b9b3a8'), farColor: '#3d5a3a', farY: -1,
+  });
+  // ---- 水：湖・川・滝 ----
+  const wm = waterMaterial('#24525a', 60);
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(900, 420).rotateX(-Math.PI / 2), wm); lake.position.set(0, LAKE_Y, LZ - 205); add(lake);
+  { const pos = []; for (let z = LZ - 4; z < 560; z += 4) { const y0 = Math.max(riverBed(z), -3.4) + 1.5, y1 = Math.max(riverBed(z + 4), -3.4) + 1.5; if (z > -132 && z < -118) continue; pos.push(-10, y0, z, 10, y0, z, 10, y1, z + 4, -10, y0, z, 10, y1, z + 4, -10, y1, z + 4); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add(new THREE.Mesh(g, waterMaterial('#3c6f73', 8))); }
+  { const fm = new THREE.MeshStandardMaterial({ map: flowTexture(), transparent: true, opacity: 0.92, roughness: 0.3, side: THREE.DoubleSide, emissive: '#7fa6b0', emissiveIntensity: 0.15 });
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(11, 31), fm); fall.position.set(0, (LAKE_Y + 5) / 2 + 0.6, -124); fall.rotation.x = -0.18; add(fall);
+    const spray = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false });
+    for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(rand(2, 4), 8, 6), spray); p.position.set(rand(-6, 6), 6 + rand(0, 4), -116 + rand(-3, 3)); add(p); } }
+  // ---- 橋：神橋（朱色の反り橋）と湖の出口の橋 ----
+  const red = stdM('#c0392b', 0.5, 0.2);
+  const bridgeAt = (sc, len, col) => {
+    const sA = sc - len / 2, sB = sc + len / 2;
+    add(new THREE.Mesh(ribbonAlong(sA, sB, -Track.wr(sc) - 0.6, Track.wl(sc) + 0.6, -0.9), stdM('#6b5a4a', 0.8)));
+    for (const side of [1, -1]) {
+      const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, ss = lerp(sA - 3, sB + 3, t); Track.world(ss, side * (Track.wl(ss) + 0.5), -1 - (1 - Math.sin(Math.PI * t)) * 3.5, _c); pts.push(_c.clone()); }
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.55, 8), col); tube.castShadow = HQ; add(tube);
+      for (let ss = sA; ss <= sB; ss += 2.2) { Track.world(ss, side * (Track.wl(ss) + 0.15), 0, _c); const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.2, 0.22), col); p.position.copy(_c); p.position.y += 0.6; add(p); }
+      const a0 = Track.world(sA, side * (Track.wl(sA) + 0.15), 1.15, V()), a1 = Track.world(sB, side * (Track.wl(sB) + 0.15), 1.15, V());
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.16, a0.distanceTo(a1)), col); rail.position.copy(a0).add(a1).multiplyScalar(0.5); rail.lookAt(a1); add(rail);
+      for (const ss of [sA, sB]) { Track.world(ss, side * (Track.wl(ss) + 0.15), 1.3, _c); const k = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), stdM('#c9a04a', 0.35, 0.8)); k.position.copy(_c); add(k); } // 擬宝珠
+    }
+  };
+  bridgeAt(F.sinkyo, 34, red);
+  bridgeAt(Track.sAt(0, -150), 30, stdM('#9a9a96', 0.8, 0.2));
+  // ---- 東照宮の参道：杉並木・石灯籠・五重塔・陽明門ふうの門 ----
+  const s0 = Track.sAt(-105, 196), s1 = Track.sAt(-105, 100);
+  for (let s = s0; s < s1; s += 7) for (const side of [1, -1]) { const w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + rand(2.5, 4)), 0, _a); put('sugi', _a.x, _a.z, rand(0, 6.28), T.height(_a.x, _a.z) - 0.2, rand(0.9, 1.1)); if ((s - s0) % 14 < 7) { Track.world(s + 3.5, side * (w + 1.2), 0, _b); put('toro', _b.x, _b.z, faceRoad(s, side), T.height(_b.x, _b.z), 1.4); } }
+  { const pg = pagoda(5, 7, 34, '#c7402f', '#2f3338'); pg.position.set(-62, T.height(-62, 150), 150); pg.rotation.y = -Math.PI / 2; add(pg);
+    const gate = bigGate(18, 15, 9, { col: '#f1ece0', roof: '#2a2d31', upperCol: '#c9a04a' }); gate.position.set(-84, T.height(-84, 76), 74); add(gate);
+    const hd = hall(22, 14, 6, 8, { wall: '#2b2b2b', pillar: '#c9a04a', roof: '#25282c' }); hd.position.set(-80, T.height(-80, 50) + 2, 44); add(hd);
+    const tg = new THREE.Mesh(toriiGeo(25.5, 13, 1.1), stdM('#8f8a80', 0.9)); Track.world(s0 + 6, 0, 0, tg.position); Track.frame(s0 + 6, _t, _n, _u); tg.rotation.y = Math.atan2(_t.x, _t.z); tg.castShadow = HQ; add(tg); }
+  // ---- 温泉街（日光の町並み） ----
+  { const walls = [GeoBuf(), GeoBuf(), GeoBuf()], roofs = GeoBuf();
+    const sA = Track.sAt(110, 200) + 30, sTown = [[sA, Track.L - 0.5], [0.5, Track.sAt(-60, 200)]];
+    for (const [a, b] of sTown) for (const side of [1, -1]) machiyaRow(walls, roofs, a, b, side, { ok: (x, z) => Math.abs(x) > 24 });
+    for (let z = 214; z < 420; z += 12) for (let x = -300; x < 300; x += 12) { const jx = x + rand(-2, 2), jz = z + rand(-2, 2); if (Math.abs(jx) < 22 || T.clear(jx, jz) < 9) continue; gbGable(pick(walls), roofs, jx, jz, Math.random() < 0.5 ? 0 : Math.PI / 2, rand(7, 10), rand(7, 9), rand(5.2, 6.4), 1.7, 0.6, 9, 6.8); }
+    machiyaMeshes(root, walls, roofs);
+    streetLights(root, { step: 30, col: '#ffd9a6', height: 7, inset: 0.6, skip: s => Track.world(s, 0, 0, _a).z < 160 }); }
+  // ---- いろは坂の看板（カーブごとにひらがな） ----
+  { const kana = 'いろはにほへとちりぬるをわかよたれそつねならむ'; let n = 0, last = -999;
+    for (let s = 300; s < Track.L - 100; s += 2) { const k = Track.k(s); if (Math.abs(k) < 0.03 || s - last < 60) continue; last = s;
+      const side = k > 0 ? -1 : 1, w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + 1.4), 0, _a);
+      const tex = textCanvasTex([[kana[n++ % kana.length], 70, '900 96px serif'], ['いろは坂', 150, '800 30px sans-serif']], 128, 180, '#1d5a9a', '#ffffff');
+      const sg = new THREE.Group(); const b = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.7), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide })); b.position.y = 2.6; sg.add(b);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), stdM('#9a9a9a', 0.4, 0.6)); pole.position.y = 1.3; sg.add(pole);
+      sg.position.set(_a.x, T.height(_a.x, _a.z), _a.z); sg.rotation.y = faceRoad(s, side); add(sg); } }
+  // ---- 湖の遊覧船・桟橋 ----
+  for (const [x, z, r] of [[-120, -260, 0.4], [150, -300, -0.6]]) { const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(6, 2, 22), stdM('#f4f4f2', 0.5)); hull.position.y = 0.6; b.add(hull); const cab = new THREE.Mesh(new THREE.BoxGeometry(5, 2.2, 12), stdM('#2c3e50', 0.4)); cab.position.y = 2.6; b.add(cab); b.position.set(x, LAKE_Y - 0.2, z); b.rotation.y = r; add(b); }
+  // ---- 森：近くはモデルの杉、遠くは軽い木 ----
+  const skipNear = s => { Track.world(s, 0, 0, _a); return _a.z > 160 || (_a.z < -140 && Math.abs(_a.x) < 230 && false); };
+  treesAlong(T, put, ['sugi', 'sugi', 'hinoki', 'akamatsu'], { step: 9, d0: 3, d1: 14, p: 0.75, skipPt: lakeSide, skip: s => skipNear(s) || (s > s0 - 5 && s < s1 + 5) });
+  scatterForest(root, T, { kind: 'sugi', count: 5200, cx: 0, cz: -60, r: 720, gap: 10, color: '#2d4a2d', mask: (x, z) => !inLake(x, z) && !(Math.abs(x) < 16 && z > -140) && !(z > 175 && Math.abs(x) < 260), shadow: false });
+  guardPosts(root, { skip: s => Track.world(s, 0, 0, _a).z > 165 });
+  MP.flush(['sugi', 'hinoki', 'akamatsu', 'toro']);
+}
+// ================= 京都（花見小路・八坂の塔・二年坂と産寧坂・清水の舞台・千本鳥居） =================
+function buildKyotoScenery() {
+  const root = new THREE.Group(); courseRoot.add(root);
+  const add = m => { root.add(m); return m; };
+  const MP = modelPlacer(root), put = MP.put, F = FEAT, L = Track.L;
+  const nat = (x, z) => {
+    let h = Math.max(0, x - 130) * 0.16 + Math.max(0, -z - 200) * 0.05;               // 東山へ上る
+    h += Math.max(0, 1 - Math.hypot(x - 420, z + 260) / 260) * 70;                      // 清水の山
+    h += Math.max(0, 1 - Math.hypot(x - 260, z - 130) / 140) * 26;                      // 稲荷の小山
+    h += Math.max(0, x - 450) * 0.35;
+    h += (NOISE.fbm(x / 110, z / 110) - 0.5) * 10 * smooth01(80, 200, x);
+    return h;
+  };
+  const T = buildTerrain(root, { size: 1500, cx: 150, cz: 0, cell: 5, blend: 28, nat,
+    weight: (x, z, h, slope, near) => (h < 2.5 && x < 160) ? 1 : slope > 0.4 ? 0.6 : 0,
+    material: terrainMaterial('grass', 5, '#9cb27a', 'concrete', 4, '#9c978f'), farColor: '#4b6a42', farY: 0 });
+  // ---- 町家の並び（花見小路・坂道・祇園） ----
+  const walls = [GeoBuf(), GeoBuf(), GeoBuf()], roofs = GeoBuf();
+  const rows = [[Track.sAt(0, 110), Track.sAt(0, -55)], [Track.sAt(25, -80), F.stage - 40], [Track.sAt(160, 236), L - 30]];
+  for (const [a, b] of rows) for (const side of [1, -1]) machiyaRow(walls, roofs, a, b, side, { ok: (x, z) => T.clear(x, z) > 4.5 });
+  machiyaMeshes(root, walls, roofs);
+  const t = machiyaTexture(1); const wm = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.85 }), { day: 0, evening: 0.55, night: 1.1 }, 'emissiveIntensity', 1);
+  // 平らな町に低い家をうめる（瓦屋根の住宅）
+  { const hw = GeoBuf(), hr = GeoBuf(); const used = [];
+    for (let z = -420; z < 520; z += 11) for (let x = -480; x < 200; x += 11) {
+      const jx = x + rand(-2, 2), jz = z + rand(-2, 2); if (T.clear(jx, jz) < 9 || T.height(jx, jz) > 2.5) continue;
+      gbGable(hw, hr, jx, jz, Math.random() < 0.5 ? 0 : Math.PI / 2, rand(7, 9.5), rand(7, 9), rand(5.2, 6.4), 1.7, 0.6, 9, 6.8);
+    }
+    const me = gbMesh(hw, wm, 4); me.receiveShadow = true; me.castShadow = HQ; add(me); const rm = gbMesh(hr, new THREE.MeshStandardMaterial({ map: roofTexture(0), roughness: 0.7, metalness: 0.15 })); add(rm); }
+  // ---- 八坂の塔（五重塔） ----
+  { const pg = pagoda(5, 8, 40, '#c7402f', '#33373c'); pg.position.set(95, T.height(95, -128), -128); add(pg); }
+  // ---- 清水の舞台：道の上に張り出した舞台と、それを支える柱の格子 ----
+  { const sc = F.stage; Track.world(sc, 0, 0, _a); Track.frame(sc, _t, _n, _u); const cx = _a.x, cz = _a.z, y0 = _a.y, yaw = Math.atan2(_t.x, _t.z);
+    const g = new THREE.Group(); g.position.set(cx, y0, cz); g.rotation.y = yaw; add(g);
+    const wood = stdM('#8a6a4a', 0.85), dark = stdM('#5a4330', 0.85);
+    const W = 46, D = 34, H = 15; // 舞台は道をまたいで張り出す
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.8, D), wood); deck.position.set(0, H, 0); deck.castShadow = HQ; deck.receiveShadow = true; g.add(deck);
+    const railM = stdM('#6b4b33', 0.8); for (const z of [-D / 2, D / 2]) { const r = new THREE.Mesh(new THREE.BoxGeometry(W, 1.1, 0.25), railM); r.position.set(0, H + 0.95, z); g.add(r); }
+    // 柱：道の上を避けて格子に並べる
+    const cols = [], beams = [];
+    for (let x = -W / 2 + 1; x <= W / 2 - 1; x += 4.5) for (let z = -D / 2 + 1; z <= D / 2 - 1; z += 4.5) {
+      const wx = cx + x * Math.cos(yaw) + z * Math.sin(yaw), wz = cz - x * Math.sin(yaw) + z * Math.cos(yaw);
+      if (T.clear(wx, wz) < 1.2) continue; const gy = T.height(wx, wz) - y0; cols.push([x, gy, z, H - gy]);
+    }
+    for (const [x, gy, z, h] of cols) { if (h < 0.6) continue; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, h, 8), wood); c.position.set(x, gy + h / 2, z); c.castShadow = HQ; g.add(c); }
+    for (const yy of [4, 8, 12]) { for (let z = -D / 2 + 1; z <= D / 2 - 1; z += 4.5) { const xs = cols.filter(c => Math.abs(c[2] - z) < 0.1 && c[1] < yy).map(c => c[0]); if (xs.length < 2) continue; let a = xs[0]; for (let i = 1; i < xs.length; i++) { if (xs[i] - xs[i - 1] > 5) { a = xs[i]; continue; } const b = new THREE.Mesh(new THREE.BoxGeometry(xs[i] - xs[i - 1], 0.4, 0.3), dark); b.position.set((xs[i] + xs[i - 1]) / 2, yy, z); g.add(b); } } }
+    { const side = [1, -1].map(sd => { const lx = sd * (W / 2 + 8); return [sd, T.height(cx + lx * Math.cos(yaw), cz - lx * Math.sin(yaw))]; }).sort((a, b) => b[1] - a[1])[0][0];
+      const hd = hall(30, 20, 8, 10, { wall: '#7a5a3d', pillar: '#8a6a4a', roof: '#4a3f37' }); hd.position.set(side * (W / 2 + 6), H - 1.2, 0); hd.rotation.y = -side * Math.PI / 2; g.add(hd);
+      const fnd = new THREE.Mesh(new THREE.BoxGeometry(24, H, 34), stdM('#9e978a', 0.9)); fnd.position.set(side * (W / 2 + 6), H / 2 - 1.2, 0); g.add(fnd); }
+    // 道の上に影ができるので、昼でも少し暗い天井（舞台の裏）
+    for (let x = -W / 2; x < W / 2; x += 6) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.7, D), dark); j.position.set(x + 3, H - 0.7, 0); g.add(j); }
+  }
+  // ---- 千本鳥居（道をおおう朱色の鳥居のトンネル） ----
+  { const tw = (Math.max(Track.wl(F.torii.s0), Track.wr(F.torii.s0)) + 0.9) * 2, list = [];
+    for (let s = F.torii.s0; s < F.torii.s1; s += 2.6) { Track.world(s, 0, 0, _a); Track.frame(s, _t, _n, _u); list.push([_a.x, _a.y, _a.z, Math.atan2(_t.x, _t.z)]); }
+    const red = stdM('#d03a22', 0.55); const im = instAt(toriiGeo(tw, 7.2, 0.62), red, list, true); im.receiveShadow = true; add(im);
+    const legs = []; for (const [x, y, z, r] of list) for (const sd of [-1, 1]) legs.push([x + Math.cos(r) * sd * tw / 2, y, z - Math.sin(r) * sd * tw / 2, 0]);
+    add(instAt(new THREE.CylinderGeometry(0.4, 0.42, 1.0, 10).translate(0, 0.5, 0), stdM('#1b1b1b', 0.6), legs, false));
+    // 入口のきつね像（台座つき）
+    for (const sd of [-1, 1]) { Track.world(F.torii.s0 - 8, sd * (tw / 2 + 2.5), 0, _a); const fg = new THREE.Group(), st = stdM('#bdb7aa', 0.9);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.2, 1.6), st); base.position.y = 1.1; fg.add(base);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 8), st); body.scale.set(0.8, 1.2, 1); body.position.y = 2.9; fg.add(body);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, 8), st); head.rotation.x = Math.PI / 2; head.position.set(0, 3.8, 0.35); fg.add(head);
+      for (const ex of [-0.18, 0.18]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 6), st); e.position.set(ex, 4.1, 0.15); fg.add(e); }
+      const bib = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.4, 10), stdM('#c0392b', 0.7)); bib.position.y = 3.3; bib.rotation.x = Math.PI; fg.add(bib);
+      fg.position.set(_a.x, T.height(_a.x, _a.z), _a.z); fg.rotation.y = faceRoad(F.torii.s0, sd); add(fg); }
+  }
+  // ---- 八坂神社ふうの朱色の楼門（祇園の角） ----
+  { const p = new THREE.Vector3(60, 0, 280); const gate = bigGate(16, 14, 8, { col: '#d0452c', roof: '#2f3338', upperCol: '#d0452c' }); gate.position.set(p.x, T.height(p.x, p.z), p.z); gate.rotation.y = Math.PI; add(gate); }
+  // ---- 紅葉と緑の木・竹・行灯 ----
+  scatterForest(root, T, { kind: 'broad', count: 1600, cx: 330, cz: -60, r: 420, gap: 8, color: '#b8452a', mask: (x, z) => T.height(x, z) > 4 && NOISE.n(x / 40, z / 40) > 0.45, shadow: false });
+  scatterForest(root, T, { kind: 'broad', count: 1800, cx: 330, cz: -60, r: 480, gap: 8, color: '#3f6a35', mask: (x, z) => T.height(x, z) > 4, shadow: false });
+  scatterForest(root, T, { kind: 'sugi', count: 700, cx: 450, cz: -200, r: 350, gap: 10, color: '#2d4a2d', mask: (x, z) => T.height(x, z) > 20, shadow: false });
+  treesAlong(T, put, ['sakura', 'shidare', 'hinoki'], { step: 18, d0: 3, d1: 10, p: 0.6, skip: s => (s > F.torii.s0 - 10 && s < F.torii.s1 + 10) || Track.world(s, 0, 0, _a).y < 2.5 });
+  for (let s = 8; s < L; s += 16) { if (s > F.torii.s0 - 6 && s < F.torii.s1 + 6) continue; const side = Math.floor(s / 16) % 2 ? 1 : -1, w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + 0.8), 0, _a); put('andon', _a.x, _a.z, faceRoad(s, side), T.height(_a.x, _a.z)); }
+  // 鳥居の中の灯り（夜）
+  { const lm = glow(stdM('#ffcf7a', 0.5, 0, { emissive: '#ffb04a', emissiveIntensity: 1 }), { day: 0.1, evening: 0.8, night: 1.5 }), list = [];
+    for (let s = F.torii.s0 + 4; s < F.torii.s1; s += 13) for (const sd of [-1, 1]) { Track.world(s, sd * (Track.wl(s) + 0.4), 0, _a); list.push([_a.x, _a.y + 1.2, _a.z, 0]); }
+    add(instAt(new THREE.BoxGeometry(0.5, 0.8, 0.5), lm, list, false)); }
+  MP.flush(['sakura', 'shidare', 'hinoki']);
+}
+// ================= 富山・立山（室堂・雪の大谷・トンネル・黒部ダム） =================
+function snowWallTexture() {
+  if (CITY_TEX.snowwall) return CITY_TEX.snowwall;
+  const [c, g] = cvs(512, 512); g.fillStyle = '#f2f5f8'; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += rand(6, 18)) { g.fillStyle = `rgba(${pick(['120,110,100', '150,160,175', '180,170,150'])},${rand(0.08, 0.3)})`; g.fillRect(0, y, 512, rand(1, 4)); }
+  for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(rand(0, 512), rand(0, 512), rand(20, 80), rand(1, 3)); }
+  for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(120,135,160,.05)'; const x = rand(0, 512); g.fillRect(x, 0, rand(8, 30), 512); } // 除雪の刃のあと（うっすら）
+  noiseFill(g, 512, 512, 0.05, 5000);
+  return CITY_TEX.snowwall = ctex(c);
+}
+function buildToyamaScenery() {
+  const root = new THREE.Group(); courseRoot.add(root);
+  const add = m => { root.add(m); return m; };
+  const MP = modelPlacer(root), put = MP.put, F = FEAT, L = Track.L, DX = F.dam.x;
+  const peaks = [[-220, -700, 300], [220, -760, 340], [620, -520, 280], [-560, -260, 240], [-420, 420, 200], [700, 380, 220]];
+  const nat = (x, z) => {
+    let h = 38 + Math.max(0, Math.hypot(x - 40, z + 170) - 380) * 0.45;
+    for (const [px, pz, ph] of peaks) h = Math.max(h, ph * (1 - Math.hypot(x - px, z - pz) / 520) + 40);
+    h -= Math.max(0, 1 - Math.hypot(x - 300, z - 60) / 280) * 52;   // ダムへ下る谷
+    h += (NOISE.fbm(x / 90, z / 90) - 0.5) * 22;
+    return h;
+  };
+  const gorge = (x, z) => x < DX - 13 && x > 40 && z > -95 && z < 105;
+  const T = buildTerrain(root, { size: 1700, cx: 150, cz: -120, cell: 6, blend: 30, nat, tunnel: [F.tunnel],
+    carve: (x, z, h) => {
+      if (gorge(x, z)) { const e = Math.min(DX - 13 - x, z + 95, 105 - z, x - 40); h = Math.min(h, lerp(h, -105 + (DX - x) * 0.05, smooth01(0, 26, e))); }
+      if (x > DX + 13) { const e = x - DX - 13; h = Math.min(h, lerp(h, -28, smooth01(0, 40, e) * smooth01(-260, -140, z) * (1 - smooth01(260, 380, z)))); }
+      return h;
+    },
+    weight: (x, z, h, slope) => slope > 0.55 ? 1 : 0,
+    material: terrainMaterial('concrete', 9, '#f7f9fc', 'rock', 9, '#8f8a86'), farColor: '#e9eef4', farY: 30 });
+  // ---- 雪の大谷：道の両側に高い雪の壁 ----
+  { const sw = F.snowwall, m = stdM('#ffffff', 0.75, 0, { map: snowWallTexture(), side: THREE.DoubleSide });
+    const hh = s => 13 + NOISE.n(s / 18, 3) * 5 * smooth01(sw.s0, sw.s0 + 30, s) * (1 - smooth01(sw.s1 - 30, sw.s1, s)) - (1 - smooth01(sw.s0, sw.s0 + 30, s)) * 10 - smooth01(sw.s1 - 30, sw.s1, s) * 10;
+    for (const side of [1, -1]) {
+      const d = s => side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.45);
+      const w = new THREE.Mesh(wallAlong(sw.s0, sw.s1, d, () => -0.5, hh, 2, 8), m); w.receiveShadow = true; w.castShadow = HQ; add(w);
+      const top = new THREE.Mesh(wallAlong(sw.s0, sw.s1, s => d(s) + side * 3, hh, s => hh(s) + 0.6, 2, 8), m); add(top); // 壁の上の雪
+    }
+    // 壁の上の平らな雪（ふた）
+    const pos = [];
+    for (let s = sw.s0; s < sw.s1; s += 2) for (const side of [1, -1]) { const s2 = Math.min(sw.s1, s + 2), w0 = side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.45), w1 = w0 + side * 6;
+      const a = Track.world(s, w0, hh(s), V()), b = Track.world(s, w1, hh(s) + 0.4, V()), c = Track.world(s2, w1, hh(s2) + 0.4, V()), d = Track.world(s2, w0, hh(s2), V()); pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add(new THREE.Mesh(g, stdM('#f6f8fb', 0.8, 0, { side: THREE.DoubleSide })));
+    // 「雪の大谷」の看板
+    const tex = textCanvasTex([['雪の大谷', 70, '900 64px sans-serif'], ['SNOW CORRIDOR', 140, '800 28px sans-serif']], 512, 180, '#1f4e8c', '#ffffff');
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide })); Track.world(sw.s0 - 4, Track.wl(sw.s0) + 2.5, 3, bd.position); Track.frame(sw.s0, _t, _n, _u); bd.rotation.y = Math.atan2(_t.x, _t.z) + Math.PI; add(bd);
+  }
+  // 雪の大谷以外の道ばたの雪の盛り上がり
+  { const m = stdM('#f4f7fb', 0.8, 0, { map: snowWallTexture(), side: THREE.DoubleSide }), sw = F.snowwall;
+    for (const side of [1, -1]) { const d = s => side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.45), h = s => 1.6 + NOISE.n(s / 9, side * 7) * 1.4;
+      for (const [a, b] of [[0, sw.s0], [sw.s1, F.tunnel.s0 - 4], [F.dam.s1 + 10, L]]) if (b - a > 4) { const w = new THREE.Mesh(wallAlong(a, b, d, () => -0.3, h, 2, 6), m); w.receiveShadow = true; add(w); } } }
+  // ---- 室堂：ターミナルの建物・山小屋・みくりが池 ----
+  { const at = (x, z, w, d, h, col, roofCol) => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stdM(col, 0.8)); b.position.y = h / 2; g.add(b);
+      const r = new THREE.Mesh(hipRoof(w, d, Math.min(w, d) * 0.25, 0.8, 0.1), stdM(roofCol, 0.6, 0.3)); r.position.y = h; g.add(r);
+      const snow = new THREE.Mesh(hipRoof(w, d, Math.min(w, d) * 0.25, 0.6, 0.1), stdM('#f7f9fc', 0.8)); snow.position.y = h + 0.12; g.add(snow);
+      const winT = (() => { const [c, gg] = cvs(256, 128), [e, ge] = cvs(256, 128); gg.fillStyle = col; gg.fillRect(0, 0, 256, 128); ge.fillStyle = '#000'; ge.fillRect(0, 0, 256, 128); for (let y = 16; y < 128; y += 40) for (let x = 10; x < 256; x += 32) { gg.fillStyle = '#26323e'; gg.fillRect(x, y, 22, 22); if (Math.random() < 0.6) { ge.fillStyle = '#ffd59a'; ge.fillRect(x, y, 22, 22); } } return { m: ctex(c), e: ctex(e) }; })();
+      const fm = glow(new THREE.MeshStandardMaterial({ map: winT.m, emissiveMap: winT.e, emissive: '#ffffff', roughness: 0.8 }), { day: 0, evening: 0.5, night: 1 }, 'emissiveIntensity', 1);
+      for (const [rx, ry, wx] of [[0, 0, w], [Math.PI, 0, w], [Math.PI / 2, 0, d], [-Math.PI / 2, 0, d]]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(wx * 0.96, h * 0.8), fm); f.rotation.y = rx; const r2 = rx === 0 ? [0, d / 2 + 0.02] : rx === Math.PI ? [0, -d / 2 - 0.02] : rx > 0 ? [w / 2 + 0.02, 0] : [-w / 2 - 0.02, 0]; f.position.set(r2[0], h * 0.45, r2[1]); g.add(f); }
+      g.position.set(x, T.height(x, z) - 0.3, z); g.traverse(o => { if (o.isMesh) { o.castShadow = HQ; o.receiveShadow = true; } }); add(g); return g; };
+    at(-48, 10, 40, 22, 12, '#c9c3b8', '#5a6470'); at(52, -60, 22, 16, 9, '#b9a58c', '#7a2e24'); at(-60, -150, 16, 12, 7, '#a08060', '#3c5a7a'); at(58, -230, 14, 10, 6, '#c9b9a0', '#7a2e24');
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(26, 32).rotateX(-Math.PI / 2), stdM('#8fc3d6', 0.15, 0.1)); pond.position.set(-110, T.height(-110, -90) + 0.25, -90); add(pond); }
+  // ---- トンネル（照明つき）と入口 ----
+  { const tn = F.tunnel, arch = [], N = 10, R = Track.wl(tn.s0) + 1.2;
+    const pos = []; for (let s = tn.s0; s < tn.s1; s += 3) { const s2 = Math.min(tn.s1, s + 3); for (let k = 0; k < N; k++) { const a0 = Math.PI * k / N, a1 = Math.PI * (k + 1) / N, P = (ss, a) => Track.world(ss, Math.cos(a) * R, Math.sin(a) * 9 + 0, V());
+      const A = P(s, a0), B = P(s2, a0), C2 = P(s2, a1), D = P(s, a1); pos.push(A.x, A.y, A.z, D.x, D.y, D.z, C2.x, C2.y, C2.z, A.x, A.y, A.z, C2.x, C2.y, C2.z, B.x, B.y, B.z); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const tm = stdM('#8a8a86', 0.9, 0, { side: THREE.DoubleSide }); applyPBR(tm, 'concrete', 4, { color: '#a5a39e' }); const tube = new THREE.Mesh(g, tm); tube.receiveShadow = true; tube.castShadow = HQ; add(tube);
+    const lm = glow(stdM('#ffcf8a', 0.4, 0, { emissive: '#ffa040', emissiveIntensity: 1.6 }), { day: 1, evening: 1, night: 1 }), lamps = [];
+    for (let s = tn.s0 + 4; s < tn.s1; s += 9) for (const sd of [-1, 1]) { Track.world(s, sd * (R - 1.6), 7.6, _a); Track.frame(s, _t, _n, _u); lamps.push([_a.x, _a.y, _a.z, Math.atan2(_t.x, _t.z)]); }
+    add(instAt(new THREE.BoxGeometry(0.4, 0.25, 1.6), lm, lamps, false));
+    const pm = glow(new THREE.MeshBasicMaterial({ color: '#ffb060', map: poolTexture(), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }), { day: 1, evening: 1, night: 1 }, 'opacity', 0.35), pools = [];
+    for (let s = tn.s0 + 4; s < tn.s1; s += 9) { Track.world(s, 0, 0.06, _a); pools.push([_a.x, _a.y, _a.z, 0]); } add(instAt(new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2), pm, pools, false));
+    for (const [s, dir] of [[tn.s0, 1], [tn.s1, -1]]) { const p = new THREE.Group(); Track.world(s, 0, 0, p.position); Track.frame(s, _t, _n, _u); p.rotation.y = Math.atan2(_t.x, _t.z);
+      const cm = stdM('#bdb9b0', 0.9); for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(8, 14, 2), cm); b.position.set(sd * (R + 4), 7, 0); p.add(b); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2 * R + 16, 5, 2), cm); top.position.set(0, 11.5, 0); p.add(top);
+      const t = textCanvasTex([['立山トンネル', 48, '900 40px sans-serif']], 384, 96, '#2a2d31', '#ffffff'); const sgn = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), new THREE.MeshStandardMaterial({ map: t })); sgn.position.set(0, 11.5, -dir * 1.02); if (dir < 0) sgn.rotation.y = Math.PI; p.add(sgn);
+      p.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); add(p); }
+  }
+  // ---- 黒部ダム：道はダムの上。片側は湖、反対側は深い谷と放水 ----
+  { const dm = F.dam, cm = stdM('#c8c5bd', 0.9, 0, { side: THREE.DoubleSide }); applyPBR(cm, 'concrete', 6, { color: '#d2cfc7' });
+    const face = new THREE.Mesh(wallAlong(dm.s0 - 6, dm.s1 + 6, s => -(Track.wr(s) + 0.4), () => -108, () => 0.6, 2, 10), cm); face.receiveShadow = true; add(face);
+    // 下流側の面は下に行くほど外へ（斜めの面）
+    const pos = face.geometry.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < 0) { pos.setX(i, pos.getX(i) - (-y) * 0.32); } } pos.needsUpdate = true; face.geometry.computeVertexNormals();
+    const up = new THREE.Mesh(wallAlong(dm.s0 - 6, dm.s1 + 6, s => Track.wl(s) + 0.4, () => -30, () => 0.6, 2, 10), cm); add(up);
+    // 欄干と照明
+    const rails = []; for (let s = dm.s0 - 6; s < dm.s1 + 6; s += 2.5) for (const sd of [-1, 1]) { Track.world(s, sd * ((sd > 0 ? Track.wl(s) : Track.wr(s)) + 0.3), 0, _a); rails.push([_a.x, _a.y, _a.z, 0]); }
+    add(instAt(new THREE.BoxGeometry(0.25, 1.15, 0.25).translate(0, 0.57, 0), cm, rails, false));
+    for (const sd of [-1, 1]) { const a0 = Track.world(dm.s0 - 6, sd * (Track.wr(dm.s0) + 0.3), 1.15, V()), a1 = Track.world(dm.s1 + 6, sd * (Track.wr(dm.s1) + 0.3), 1.15, V()); const r = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.2, a0.distanceTo(a1)), cm); r.position.copy(a0).add(a1).multiplyScalar(0.5); r.lookAt(a1); add(r); }
+    // 湖
+    const lake = new THREE.Mesh(new THREE.PlaneGeometry(700, 640).rotateX(-Math.PI / 2), waterMaterial('#2b6f6a', 40)); lake.position.set(DX + 360, -2.5, 60); add(lake);
+    // 谷底の川
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(240, 30).rotateX(-Math.PI / 2), waterMaterial('#5d8f86', 10)); river.position.set(DX - 150, -101, 5); add(river);
+    // 観光放水（水のアーチとしぶき）と虹
+    const wmat = new THREE.MeshStandardMaterial({ map: flowTexture(), transparent: true, opacity: 0.85, roughness: 0.3, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.15, depthWrite: false });
+    for (const z of [-10, 8, 26]) { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14; pts.push(new THREE.Vector3(DX - 14 - t * 70, -34 - t * t * 70, z)); } const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 2.2, 8), wmat); add(tube); }
+    const mist = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false });
+    for (let i = 0; i < 16; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(rand(6, 12), 10, 8), mist); p.position.set(DX - 80 + rand(-15, 15), -100 + rand(0, 14), rand(-20, 30)); add(p); }
+    const rb = (() => { const [c, g] = cvs(256, 8); const gr = g.createLinearGradient(0, 0, 256, 0); ['#ff0000', '#ff8800', '#ffff00', '#00cc00', '#0088ff', '#4400ff', '#8800ff'].forEach((cc, i) => gr.addColorStop(i / 6, cc)); g.fillStyle = gr; g.fillRect(0, 0, 256, 8); return ctex(c, true, false); })();
+    const rainbow = new THREE.Mesh(new THREE.RingGeometry(40, 46, 48, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ map: rb, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    const ru = rainbow.geometry.attributes.uv, rp = rainbow.geometry.attributes.position; for (let i = 0; i < ru.count; i++) ru.setX(i, (Math.hypot(rp.getX(i), rp.getY(i)) - 40) / 6); ru.needsUpdate = true;
+    rainbow.position.set(DX - 90, -98, 5); rainbow.rotation.y = Math.PI / 2; add(rainbow);
+  }
+  // ---- 雪をかぶった木（低い所だけ） ----
+  scatterForest(root, T, { kind: 'snowfir', count: 2400, cx: 150, cz: -40, r: 760, gap: 9, color: '#2e4a3a', mask: (x, z) => !gorge(x, z) && !(x > DX + 15 && z > -240 && z < 360), maxY: 70, shadow: false });
+  treesAlong(T, put, ['momi'], { step: 12, d0: 4, d1: 14, p: 0.5, skip: s => (s > F.snowwall.s0 - 10 && s < F.tunnel.s1 + 10) || (s > F.dam.s0 - 15 && s < F.dam.s1 + 15) });
+  MP.flush(['momi']);
+}
+// ================= 鳥取（白兎海岸と白兎神社・砂丘と馬の背・浦富海岸の岩と松） =================
+function buildTottoriScenery() {
+  const root = new THREE.Group(); courseRoot.add(root);
+  const add = m => { root.add(m); return m; };
+  const MP = modelPlacer(root), put = MP.put, F = FEAT, L = Track.L;
+  // 海岸線：北（-z）と東（+x）が海。スタート付近は海が近い
+  const coast = (x, z) => { const cz = -170 + Math.max(0, -100 - x) * 1.75; const cx = 545 + Math.max(0, z - 230) * 0.4; return Math.min(z - cz, cx - x); }; // 正：陸
+  const duneZone = (x, z) => smooth01(-130, -60, x) * (1 - smooth01(380, 440, x)) * smooth01(-200, -150, z) * (1 - smooth01(60, 110, z));
+  const nat = (x, z) => {
+    let h = 3 + (NOISE.fbm(x / 60, z / 60) - 0.4) * 4;
+    const dz = duneZone(x, z); h += dz * (Math.pow(NOISE.fbm(x / 75 + 3, z / 55), 1.5) * 22 + 2);
+    h += Math.max(0, z - 260) * 0.25 + Math.max(0, 1 - Math.hypot(x + 300, z - 420) / 260) * 60;
+    const c = coast(x, z); h = lerp(-7, h, smooth01(-35, 30, c));
+    return h;
+  };
+  const T = buildTerrain(root, { size: 1700, cx: 80, cz: 40, cell: 5, blend: 26, nat,
+    weight: (x, z, h, slope, near) => { const c = coast(x, z); return Math.max(duneZone(x, z) > 0.3 ? 1 : 0, c < 45 ? 1 : 0, h < 1 ? 1 : 0); },
+    material: terrainMaterial('grass', 5, '#a3b882', null, 5, '#ead6a8') });
+  // ---- 海 ----
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), waterMaterial('#1f6f86', 300)); sea.position.set(0, -0.2, 0); add(sea);
+  // 波打ち際の白い泡（海岸線にそって）
+  { const pos = []; for (let x = -900; x < 900; x += 4) { const z0 = -170 + Math.max(0, -100 - x) * 1.75; if (x > 520) continue; pos.push(x, 0.02, z0 - 2, x + 4, 0.02, z0 - 2, x + 4, 0.02, z0 + 4, x, 0.02, z0 - 2, x + 4, 0.02, z0 + 4, x, 0.02, z0 + 4); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false }))); }
+  // ---- 岩と松（浦富海岸の島々・白兎海岸の小島） ----
+  const rockM = stdM('#8c8478', 0.95); applyPBR(rockM, 'rock', 6, { color: '#c9bfb0' });
+  const rock = (x, z, r, hgt, pine) => { const g = new THREE.DodecahedronGeometry(r, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * rand(0.85, 1.15), (y > 0 ? y * hgt / r : y * 0.6), p.getZ(i) * rand(0.85, 1.15)); } g.computeVertexNormals();
+    const m = new THREE.Mesh(g, rockM); m.position.set(x, -0.5, z); m.rotation.y = rand(0, 6.28); m.castShadow = HQ; m.receiveShadow = true; add(m);
+    if (pine) for (let k = 0; k < pine; k++) put('kuromatsu', x + rand(-r * 0.4, r * 0.4), z + rand(-r * 0.4, r * 0.4), rand(0, 6.28), hgt - 1.2, rand(0.45, 0.7)); };
+  for (const [x, z, r, h, p] of [[600, 60, 14, 18, 3], [640, 140, 9, 22, 2], [590, -40, 11, 14, 2], [660, -10, 7, 16, 1], [575, 200, 8, 10, 1], [620, 260, 12, 20, 2], [520, -150, 9, 12, 1], [700, 90, 16, 26, 3]]) rock(x, z, r, h, p);
+  // 淤岐ノ島ふうの小島と鳥居
+  rock(-215, -40, 16, 9, 3);
+  { const tg = new THREE.Mesh(toriiGeo(5, 5.5, 0.45), stdM('#d03a22', 0.6)); tg.position.set(-215, 8.5, -26); tg.castShadow = HQ; add(tg); }
+  // ---- 白兎神社：鳥居・社・白うさぎの像 ----
+  { const s0 = Track.sAt(-170, 66), side = (Track.world(s0, 10, 0, _a).z > 66) ? 1 : -1, w = side > 0 ? Track.wl(s0) : Track.wr(s0);
+    const at = dd => Track.world(s0, side * (w + dd), 0, V());
+    const g0 = at(4); const tg = new THREE.Mesh(toriiGeo(6, 6.5, 0.5), stdM('#efefe8', 0.8)); tg.position.set(g0.x, T.height(g0.x, g0.z), g0.z); tg.rotation.y = faceRoad(s0, side); tg.castShadow = HQ; add(tg);
+    const h0 = at(26); put('hokora', h0.x, h0.z, faceRoad(s0, side), T.height(h0.x, h0.z) + 0.1);
+    for (const dd of [10, 16, 22]) for (const off of [-3, 3]) { const p = Track.world(s0 + off, side * (w + dd), 0, V()); put('toro', p.x, p.z, faceRoad(s0, side), T.height(p.x, p.z), 1); }
+    // 白うさぎ（オリジナルの形）
+    const wm = stdM('#f7f6f2', 0.6), pink = stdM('#f2b8c0', 0.6);
+    const bunny = () => { const b = new THREE.Group(); const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 10), wm); body.scale.set(0.9, 0.85, 1.15); body.position.y = 0.5; b.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), wm); head.position.set(0, 0.95, 0.45); b.add(head);
+      for (const x of [-0.13, 0.13]) { const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.5, 4, 8), wm); e.position.set(x, 1.45, 0.38); e.rotation.x = -0.2; b.add(e); const ei = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.38, 4, 6), pink); ei.position.set(x, 1.45, 0.45); ei.rotation.x = -0.2; b.add(ei); }
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), wm); tail.position.set(0, 0.5, -0.62); b.add(tail);
+      for (const x of [-0.12, 0.12]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), stdM('#c0392b', 0.4)); eye.position.set(x, 1.0, 0.78); b.add(eye); }
+      b.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); return b; };
+    for (let k = 0; k < 14; k++) { const s = s0 + rand(-60, 60), sd = Math.random() < 0.5 ? 1 : -1, ww = sd > 0 ? Track.wl(s) : Track.wr(s); const p = Track.world(s, sd * (ww + rand(1.5, 6)), 0, V()); const b = bunny(); const sc = rand(0.9, 1.5); b.scale.setScalar(sc); b.position.set(p.x, T.height(p.x, p.z) + 0.3, p.z); b.rotation.y = rand(0, 6.28); add(b); }
+    // 大きな白うさぎの像（台座つき）
+    const big = bunny(); big.scale.setScalar(4); const bp = at(14); big.position.set(bp.x, T.height(bp.x, bp.z) + 2, bp.z); big.rotation.y = faceRoad(s0, side); add(big);
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(3, 3.4, 2, 16), stdM('#bdb7aa', 0.9)); ped.position.set(bp.x, T.height(bp.x, bp.z) + 1, bp.z); add(ped);
+  }
+  // ---- 砂丘：ロープの柵・ラクダ・「馬の背」の看板 ----
+  { const posts = [], lp = [];
+    for (let s = 0; s < L; s += 3) { const sand = F.sand.some(r => s > r.s0 - 10 && s < r.s1 + 10); if (!sand) continue;
+      for (const side of [1, -1]) { const w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + 0.2), 0, _a); posts.push([_a.x, _a.y, _a.z, 0]);
+        Track.world(s + 3, side * ((side > 0 ? Track.wl(s + 3) : Track.wr(s + 3)) + 0.2), 0, _b); for (const y of [0.55, 0.95]) lp.push(_a.x, _a.y + y, _a.z, _b.x, _b.y + y, _b.z); } }
+    add(instAt(new THREE.CylinderGeometry(0.07, 0.09, 1.1, 6).translate(0, 0.55, 0), stdM('#8a6a48', 0.9), posts, false));
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#d9cdb0' })));
+    const camel = () => { const c = new THREE.Group(), m = stdM('#b88a55', 0.85); const body = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), m); body.scale.set(0.8, 0.75, 1.5); body.position.y = 2.3; c.add(body);
+      for (const z of [-0.5, 0.5]) { const h = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), m); h.position.set(0, 3.0, z); c.add(h); }
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.5, 8), m); neck.position.set(0, 2.9, 1.55); neck.rotation.x = 0.6; c.add(neck);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 10, 8), m); head.scale.set(0.8, 0.8, 1.4); head.position.set(0, 3.55, 2.05); c.add(head);
+      for (const [x, z] of [[-0.4, -0.8], [0.4, -0.8], [-0.4, 0.8], [0.4, 0.8]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 1.8, 6), m); l.position.set(x, 0.9, z); c.add(l); }
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 0.9), stdM('#b8322a', 0.7)); saddle.position.set(0, 3.0, 0); c.add(saddle);
+      c.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); return c; };
+    for (const [x, z, r] of [[60, -95, 0.5], [70, -102, 0.6], [80, -96, 0.4], [250, 20, 2.5]]) { if (T.clear(x, z) < 3) continue; const c = camel(); c.position.set(x, T.height(x, z), z); c.rotation.y = r; add(c); }
+    const tex = textCanvasTex([['馬の背', 70, '900 72px serif'], ['SAND DUNES', 140, '800 26px sans-serif']], 384, 170, '#7a4a20', '#fff3d6');
+    const sp = Track.sAt(170, -50) - 30, sgn = new THREE.Group(); const bd = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 2), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide })); bd.position.y = 2.6; sgn.add(bd);
+    for (const x of [-1.8, 1.8]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.6, 6), stdM('#6b4b33', 0.9)); p.position.set(x, 1.3, 0); sgn.add(p); }
+    Track.world(sp, Track.wl(sp) + 2.5, 0, sgn.position); sgn.position.y = T.height(sgn.position.x, sgn.position.z); sgn.rotation.y = faceRoad(sp, 1); add(sgn);
+  }
+  // ---- 松林（内陸） ----
+  treesAlong(T, put, ['kuromatsu', 'kuromatsu', 'akamatsu'], { step: 11, d0: 3, d1: 14, p: 0.7, skipPt: (x, z) => duneZone(x, z) > 0.2 || coast(x, z) < 20 });
+  scatterForest(root, T, { kind: 'pine', count: 2600, cx: 80, cz: 220, r: 700, gap: 9, color: '#2f4a2a', mask: (x, z) => duneZone(x, z) < 0.15 && coast(x, z) > 40, minY: 0.5, shadow: false });
+  // 浜辺の小屋・海の家
+  for (const [x, z] of [[-150, 20], [-60, -10]]) { if (T.clear(x, z) < 4) continue; const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(8, 3.2, 6), stdM('#dccfb4', 0.85)); b.position.y = 1.6; g.add(b); const r = new THREE.Mesh(hipRoof(8, 6, 1.4, 0.8, 0.05), stdM('#3f6b8f', 0.6)); r.position.y = 3.2; g.add(r); g.position.set(x, T.height(x, z), z); g.rotation.y = rand(-0.3, 0.3); g.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); add(g); }
+  MP.flush(['kuromatsu', 'akamatsu', 'hokora']);
+}
 // ================= 乗り物（すべてオリジナルデザイン） =================
 // カート・スクーター・オフロードバイク・レーサーバイク・まるっこバギー・クジラバギー・レトロレーサー
 // 実在のゲームの乗り物の形・ロゴ・エンブレムはまねしない。おもちゃっぽい太めのつくりにする
@@ -2798,7 +3604,7 @@ function mergeStatic(group) {
   }
 }
 
-const VS = 1.32; // 乗り物全体の大きさ（設計は1単位≒0.76m）
+const VS = 1.08; // 乗り物全体の大きさ（設計は1単位≒0.76m）
 // pose: 腰の位置と、腰から見た手・ひざ・足の位置。lean は上半身の前傾（ラジアン）
 const VEHICLES = [
   { name: 'スタンダードカート', kind: 'kart', lean: 0.03, swK: 1.7,
@@ -3638,12 +4444,12 @@ function updateCam(P, dt, r) {
   _a.copy(_t).multiplyScalar(Math.cos(psiC)).addScaledVector(_n, Math.sin(psiC));
   const up = k.air ? _b.set(0, 1, 0) : _u;
   if (P.lookBack) { // 後ろを見る
-    C.pos.copy(m.g.position).addScaledVector(_a, 3.4).addScaledVector(up, 2.2);
+    C.pos.copy(m.g.position).addScaledVector(_a, 3.0).addScaledVector(up, 1.95);
     C.look.copy(m.g.position).addScaledVector(_a, -14).addScaledVector(up, 1.0);
     C.up.copy(up); C.wasBack = true;
   } else {
-    const back = k.finished ? 9.5 : 7.4 + (k.boostT > 0 ? 0.9 : 0);
-    _c.copy(m.g.position).addScaledVector(_a, -back).addScaledVector(up, 2.75);
+    const back = k.finished ? 8.6 : 6.5 + (k.boostT > 0 ? 0.8 : 0);
+    _c.copy(m.g.position).addScaledVector(_a, -back).addScaledVector(up, 2.45);
     _d.copy(m.g.position).addScaledVector(_a, 6).addScaledVector(up, 1.0);
     if (!C.init || C.wasBack) { C.pos.copy(_c); C.look.copy(_d); C.up.copy(up); C.init = true; C.wasBack = false; }
     C.pos.lerp(_c, 1 - Math.exp(-dt * 9)); C.look.lerp(_d, 1 - Math.exp(-dt * 12)); C.up.lerp(up, 1 - Math.exp(-dt * 4)).normalize();
