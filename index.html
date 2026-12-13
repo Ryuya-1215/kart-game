@@ -3183,6 +3183,7 @@ function vehicleIcons(jpg) {
     const dl = new THREE.DirectionalLight('#fff4e0', 2.6); dl.position.set(-4, 6, -3); isc.add(dl);
     const cam = new THREE.PerspectiveCamera(28, 1.6, 0.1, 60);
     const W = 320, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g2 = cv.getContext('2d');
+    const sm = document.createElement('canvas'); sm.width = 176; sm.height = 110; const gs = sm.getContext('2d');
     const pr = renderer.getPixelRatio(), cols = ['#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#f2b705'];
     const oldTM = renderer.toneMapping, oldCol = new THREE.Color(), oldA = renderer.getClearAlpha(); renderer.getClearColor(oldCol);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.setRenderTarget(null);
@@ -3195,7 +3196,8 @@ function vehicleIcons(jpg) {
       renderer.setScissorTest(true); renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
       renderer.setClearColor('#22324f', 1); renderer.clear(); renderer.render(isc, cam);
       g2.clearRect(0, 0, W, H); g2.drawImage(renderer.domElement, 0, renderer.domElement.height - H, W, H, 0, 0, W, H);
-      VEH_ICONS.push(cv.toDataURL('image/png')); VEH_ICONS_JPG.push(cv.toDataURL('image/jpeg', 0.78));
+      VEH_ICONS.push(cv.toDataURL('image/png'));
+      gs.drawImage(cv, 0, 0, 176, 110); VEH_ICONS_JPG.push(sm.toDataURL('image/jpeg', 0.7)); // スマホに送る小さい版（1枚数KB）
       isc.remove(m.g); disposeTree(m.g);
     });
     renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
@@ -3628,10 +3630,13 @@ G.course = (() => { try { return Q.get('course') || localStorage.getItem('cbk_co
 G.tod = (() => { try { return Q.get('tod') || localStorage.getItem('cbk_tod') || 'day'; } catch (e) { return 'day'; } })();
 // スマホをコントローラーにするときはコースを作らない（画面に映さないので）
 function ensureCourse() { if (!courseRoot.children.length) setCourse(G.course, G.tod); }
-if (!(padQ && /^\d{4}$/.test(padQ))) setCourse(G.course, G.tod);
+// スマホ（コントローラー用のURL・ホーム画面のアイコンから開いたとき・小さいタッチ画面）では最初にコースを作らない
+const PHONE_LIKE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const PAD_START = (padQ && /^\d{4}$/.test(padQ)) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+if (!PAD_START && !PHONE_LIKE) setCourse(G.course, G.tod);
 $('loading').style.display = 'none';
 refreshPick();
-if (!(padQ && /^\d{4}$/.test(padQ))) setTimeout(buildCarPicker, 50);
+if (!PAD_START) setTimeout(buildCarPicker, PHONE_LIKE ? 1200 : 50);
 if (padQ && /^\d{4}$/.test(padQ)) { showScreen('padjoin'); $('pjCode').value = padQ; $('pjName').value = store('cbk_name') || ''; }
 else showScreen('title');
 // タイトル画面の背景用に、コースを眺めるカメラ
@@ -3903,7 +3908,9 @@ function tvOnData(conn, d) {
     if (!P) { conn.send({ t: 'pdeny', why: '満員です（最大4人）' }); return; }
     P.car = (d.car | 0) % VEHICLES.length;
     conn.send({ t: 'pok', idx: P.idx, color: P.color, name });
-    try { conn.send({ t: 'icons', list: VEHICLES.map((v, i) => ({ n: v.name, img: vehicleIcons(true)[i] })) }); } catch (e) { }
+    // 乗り物の絵は小さくして1枚ずつ送る（大きなデータを一度に送るとiPhoneで通信が不安定になることがある）
+    setTimeout(() => { let icons = []; try { icons = vehicleIcons(true); } catch (e) { }
+      VEHICLES.forEach((v, i) => setTimeout(() => { try { if (conn.open) conn.send({ t: 'icon', i, n: v.name, k: VEHICLES.length, img: icons[i] || '' }); } catch (e) { } }, 120 * i)); }, 300);
     padStatus(P); renderTvLobby();
     return;
   }
@@ -4073,7 +4080,12 @@ function padOnData(d) {
   if (d.t === 'pok') { store('cbk_padcode', PADC.code); G.role = 'pad'; showPadScreen(); padApplyStatus(Object.assign({ ph: 'lobby' }, d)); }
   else if (d.t === 'pdeny' || d.t === 'deny') { $('pjErr').textContent = d.why; Net.close(); }
   else if (d.t === 'pst') padApplyStatus(d);
-  else if (d.t === 'icons') { PADC.icons = d.list; if (PADC.st) padApplyStatus(PADC.st); }
+  else if (d.t === 'icon') {
+    const n = Math.max(1, Math.min(16, d.k | 0)), i = d.i | 0; if (i < 0 || i >= n) return;
+    PADC.icons = PADC.icons && PADC.icons.length === n ? PADC.icons : Array.from({ length: n }, () => ({ n: '', img: '' }));
+    PADC.icons[i] = { n: String(d.n || '').slice(0, 20), img: typeof d.img === 'string' && d.img.startsWith('data:image/') ? d.img : '' };
+    if (PADC.st) padApplyStatus(PADC.st);
+  }
   else if (d.t === 'vib') { try { navigator.vibrate && navigator.vibrate(d.ms); } catch (e) { } }
 }
 function padLost() {
@@ -4097,7 +4109,7 @@ function padSend() {
 const PH_TXT = { lobby: 'パソコンの画面を見てね', countdown: 'スタート直前！', race: 'レース中', over: 'レース終了！ 結果はパソコンの画面で' };
 function padCarStep(dir) {
   if (!PADC.icons || !PADC.st || !PADC.conn) return;
-  const n = PADC.icons.length, v = (((PADC.st.car | 0) + dir) % n + n) % n;
+  const n = PADC.icons.length || VEHICLES.length, v = (((PADC.st.car | 0) + dir) % n + n) % n;
   PADC.st.car = v; store('cbk_car', String(v)); padApplyStatus(PADC.st);
   try { PADC.conn.send({ t: 'car', v }); } catch (e) { }
 }
@@ -4111,9 +4123,11 @@ function padApplyStatus(d) {
   if (d.ph === 'over') s = 'レース終了！ Aで「もう一度」';
   $('pStatus').textContent = s;
   // ロビーでは乗り物を選べる
-  const pc = $('pCar'), picking = d.ph === 'lobby' && PADC.icons;
-  pc.classList.toggle('on', !!picking);
-  if (picking) { const it = PADC.icons[d.car | 0] || PADC.icons[0]; if ($('pCarImg').getAttribute('src') !== it.img) $('pCarImg').src = it.img; $('pCarName').textContent = it.n; }
+  try {
+    const pc = $('pCar'), picking = d.ph === 'lobby' && PADC.icons;
+    pc.classList.toggle('on', !!picking);
+    if (picking) { const it = PADC.icons[d.car | 0] || PADC.icons[0] || {}; const im = $('pCarImg'); if (it.img && im.getAttribute('src') !== it.img) im.src = it.img; im.style.visibility = it.img ? 'visible' : 'hidden'; $('pCarName').textContent = it.n || '読み込み中…'; }
+  } catch (e) { }
   const pp = $('pPause'), box = $('pPauseBtns');
   if (d.ph === 'paused') {
     pp.classList.add('on');
