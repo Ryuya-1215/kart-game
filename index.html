@@ -2320,9 +2320,11 @@ function loadModel(key) {
 // 置き場所のリストに、モデルを並べる（材質ごとにまとめて描く）
 function placeModels(root, key, list, shadow, onDone) {
   if (!list.length) return;
-  loadModel(key).then(sc => {
+  const sw = typeof MODEL_SWAP !== 'undefined' && MODEL_SWAP[key]; // Phase5 の新しいモデルがあれば先に使う
+  (sw ? loadModel(sw.key).then(n => n ? (lmPrep(n), [n, sw]) : loadModel(key).then(o => [o, null])) : loadModel(key).then(o => [o, null])).then(([sc, swp]) => {
     if (!sc || !root.parent) { onDone && onDone(false); return; }
     sc.updateMatrixWorld(true);
+    if (swp) { key = swp.key; if (swp.sc !== 1) list = list.map(([x, z, yaw, y, s]) => [x, z, yaw, y, (s || 1) * swp.sc]); }
     const D = BMODELS[key], off = new THREE.Matrix4().makeTranslation(-(D.ox + D.w / 2), 0, -(D.oz + D.d / 2));
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
     const places = list.map(([x, z, yaw, y, sc]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y != null ? y : 0.08, z), q.setFromAxisAngle(up, yaw).clone(), sc ? new THREE.Vector3(sc, sc, sc) : one).multiply(off));
@@ -2723,17 +2725,22 @@ function buildTownScenery() {
   // ---- 浅草寺ふうの境内（ヘアピン内側の近道）：本堂・五重塔・常香炉 ----
   { const sm = (SC.s0 + SC.s1) / 2 + 2, wr = Track.wr(sm);
     const at = (s, dd) => Track.world(s, dd, 0, V()), yaw = facing(sm, -1);
-    const hp = at(sm, -(wr + 21)); const hd = hall(28, 18, 7.5, 8, { wall: '#8c3b2b', pillar: '#b8322a' }); hd.position.set(hp.x, 0, hp.z); hd.rotation.y = yaw; add(hd); rectMark(hp.x, hp.z, yaw, 34, 24);
-    const pp = at(sm + 30, -(wr + 13)); const pg = pagoda(5, 7, 36); pg.position.set(pp.x, 0, pp.z); pg.rotation.y = yaw; add(pg); rectMark(pp.x, pp.z, 0, 12, 12);
+    const hp = at(sm, -(wr + 21)); const hd = hall(28, 18, 7.5, 8, { wall: '#8c3b2b', pillar: '#b8322a' }); hd.position.set(hp.x, 0, hp.z); hd.rotation.y = yaw; add(hd); rectMark(hp.x, hp.z, yaw, 34, 24); landmarkGLB(hd, 'main_hall', { s: 1.25 });
+    const hc = Math.cos(yaw), hs = Math.sin(yaw), hl = (lx, lz) => ({ x: hp.x + lx * hc + lz * hs, z: hp.z - lx * hs + lz * hc }); // 本堂から見た位置（+lz が正面）
+    const pp = hl(21, -2); const pg = pagoda(5, 7, 36); pg.position.set(pp.x, 0, pp.z); pg.rotation.y = yaw; add(pg); rectMark(pp.x, pp.z, 0, 12, 12); landmarkGLB(pg, 'pagoda_red', { s: 36 / 34 });
     { const kp = at(sm, -(wr + 7)), kg = new THREE.Group(), bronze = stdM('#4d4a3e', 0.5, 0.7); // 常香炉（線香の煙）
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.0, 1.2, 12), bronze); bowl.position.y = 1.4; kg.add(bowl);
       const lid = new THREE.Mesh(hipRoof(2.2, 2.2, 1.0, 0.5, 0.3), bronze); lid.position.y = 3.2; kg.add(lid);
       for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.4, 6), bronze); c.position.set(x, 2.5, z); kg.add(c); }
       const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.8, 8), stdM('#9e978a', 0.9)); legs.position.y = 0.4; kg.add(legs);
       const smoke = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), new THREE.MeshBasicMaterial({ color: '#e8e6e0', transparent: true, opacity: 0.25, depthWrite: false })); smoke.scale.set(1, 2.4, 1); smoke.position.y = 6; kg.add(smoke);
-      kg.position.set(kp.x, 0, kp.z); kg.traverse(o => { if (o.isMesh && o !== smoke) o.castShadow = HQ; }); add(kg); }
-    for (const dz of [-1, 1]) for (const dd of [10, 15]) { const k = at(sm + dz * 5.5, -(wr + dd)); put('toro', k.x, k.z, yaw, 0.08, 1.2); }
-    const cz = at(sm - 11, -(wr + 9)); put('chozu', cz.x, cz.z, yaw + Math.PI / 2, 0.08, 1.4);
+      kg.position.set(kp.x, 0, kp.z); kg.traverse(o => { if (o.isMesh && o !== smoke) o.castShadow = HQ; }); add(kg);
+      landmarkGLB(kg, 'incense', { s: 1.35, keep: c => c === smoke }).then(l => { if (l) { smoke.position.y = 4.4; smoke.scale.set(0.8, 1.8, 0.8); glow(smoke.material, { day: 1, evening: 0.4, night: 0 }, 'opacity', 0.25); } }); }
+    // 狛犬（本堂の前、正面から見て左が口を開けた像）と、桜の下の縁台と番傘
+    for (const [lx, k] of [[-4.5, 'lm_komainu_left'], [4.5, 'lm_komainu_right']]) { const c = hl(lx, 10.5); put(k, c.x, c.z, yaw, 0.08, 1.15); }
+    for (const [lx, lz] of [[-22, 10], [-23, -8], [22, 14]]) { const b = hl(lx, lz); put('lm_bench_parasol', b.x, b.z, yaw + rand(-0.6, 0.6), 0.08); }
+    for (const lx of [-7, 7]) for (const lz of [8, 13]) { const k = hl(lx, lz); put('toro', k.x, k.z, yaw, 0.08, 1.2); }
+    const cz = hl(-12, 13); put('chozu', cz.x, cz.z, yaw + Math.PI / 2, 0.08, 1.4);
     for (const s of [SC.s0 + 18, SC.s0 + 34, SC.s1 - 34, SC.s1 - 18]) { const t = at(s, -(Track.wr(s) + 0.9)); put('toro', t.x, t.z, facing(s, -1), 0.08, 1.05); }
     for (const [ds, dd, k] of [[-26, 12, 'sakura_lod0'], [-22, 34, 'sakura_lod0'], [24, 36, 'shidare'], [44, 22, 'sakura_lod0']]) { const t = at(sm + ds, -(wr + dd)); put(k, t.x, t.z, rand(0, 6.28), 0.08, rand(0.85, 1.05)); rectMark(t.x, t.z, 0, 6, 6); }
     // 境内の範囲は家を建てない
@@ -2864,6 +2871,7 @@ function buildTownScenery() {
     const sStart = L - sAt(0, 60) > 0 ? sAt(0, 60) : L - 100;
     // 雷門と仲見世（スタートの前後）
     { const sg = sAt(0, 22); const gate = bigGate(2 * WALL + 4, 13.5, 8, { lantern: true, lanternText: '雷門' }); Track.world(sg, 0, 0, gate.position); Track.frame(sg, _t, _n, _u); gate.rotation.y = Math.atan2(_t.x, _t.z); add(gate);
+      landmarkGLB(gate, 'gate', { each: c => { const l = c.getObjectByName('lantern'); let m = null; if (l) l.traverse(o => { if (!m && o.isMesh) m = o; }); if (m) lanternText(m, '雷門'); } });
       for (const side of [1, -1]) { Track.world(sg, side * (WALL + 3.5), 0, _a); rectMark(_a.x, _a.z, gate.rotation.y, 8, 10); }
       // 人力車
       const rk = new THREE.Group(), blk = stdM('#1c1c1e', 0.4, 0.3), redS = stdM('#a3201b', 0.6);
@@ -3299,6 +3307,50 @@ function wallAlong(s0, s1, dfn, h0fn, h1fn, step = 2, uScale = 6) {
 }
 // 置いた物の向き：道の方を向く yaw
 function faceRoad(s, side) { Track.frame(s, _t, _n, _u); return Math.atan2(-side * _n.x, -side * _n.z); }
+// ---- Phase5：C++で作った寺社の建物・小物（lm_*.glb）。読めたら手続きで作った形と差し替える ----
+const LM_GLOW = { day: 0, evening: 0.7, night: 1.1 };
+// 小物：置き場所のキー → 新しいモデル（読めなければ元のモデル）
+const LM_PROPS = {
+  lm_stone_lantern: [1.08, 1.08, 2.0], lm_red_lantern: [0.41, 0.41, 0.6], lm_andon: [0.57, 0.57, 1.1], lm_incense: [1.55, 1.55, 1.8],
+  lm_bench_parasol: [2.0, 2.02, 2.54], lm_komainu_left: [0.76, 1.01, 1.2], lm_komainu_right: [0.76, 1.01, 1.2],
+};
+for (const [k, [w, d, h]] of Object.entries(LM_PROPS)) BMODELS[k] = { w, d, h, ox: -w / 2, oz: -d / 2, far: 200 };
+const MODEL_SWAP = { toro: { key: 'lm_stone_lantern', sc: 1 }, chochin: { key: 'lm_red_lantern', sc: 1.33 } };
+function lmPrep(sc) { // 読み込んだモデルに1回だけ：影・夜の灯り・使い回しの印
+  if (!sc || sc.userData.lmPrep) return; sc.userData.lmPrep = true;
+  sc.traverse(o => { if (!o.isMesh) return; o.castShadow = HQ; o.receiveShadow = true; o.geometry.userData.cached = true; const m = o.material; m.userData.keep = true;
+    if (m.emissiveMap && !m.userData.nightSet) { m.userData.nightSet = true; m.emissive.set('#ffffff'); glow(m, LM_GLOW, 'emissiveIntensity', 1); } });
+}
+// obj：すでに置いてある手続きの形（Group か Mesh）。o.s：拡大率（数か [x,y,z]）、o.yaw / o.y：向き・高さの足し、o.lod：遠景版に替える距離、o.keep(子)：残す子
+function landmarkGLB(obj, name, o = {}) {
+  return Promise.all([loadModel('lm_' + name), loadModel('lm_' + name + '_lod1')]).then(([a, b]) => {
+    if (!a || !obj.parent) return null;
+    lmPrep(a); lmPrep(b);
+    const lod = new THREE.LOD(), c0 = a.clone(), c1 = b ? b.clone() : null;
+    lod.addLevel(c0, 0); if (c1) lod.addLevel(c1, o.lod || 170);
+    const s = o.s || 1; lod.scale.set(...(Array.isArray(s) ? s : [s, s, s])); lod.rotation.y = o.yaw || 0; lod.position.y = o.y || 0;
+    let host = obj;
+    if (obj.isMesh) { host = new THREE.Group(); host.position.copy(obj.position); host.quaternion.copy(obj.quaternion); obj.parent.add(host); obj.parent.remove(obj); }
+    else for (const ch of [...obj.children]) if (!(o.keep && o.keep(ch))) obj.remove(ch);
+    host.add(lod);
+    for (const c of [c0, c1]) if (c && o.each) o.each(c);
+    return lod;
+  });
+}
+// 大提灯に文字を貼る（提灯のふくらみに合わせた円筒の一部）
+function lanternText(lantern, text) {
+  const g = lantern.isMesh ? lantern.geometry : null; if (!g) return;
+  g.computeBoundingBox(); const bb = g.boundingBox, cx = (bb.max.x + bb.min.x) / 2, cz = (bb.max.z + bb.min.z) / 2;
+  // 吊り金具を除いた「ふくらんだ胴」の上下を、太い所の頂点から求める
+  const P = g.attributes.position, yCut = bb.max.y - (bb.max.y - bb.min.y) * 0.3; let rm = 0; // 上の3割（金具）は見ない
+  for (let i = 0; i < P.count; i++) if (P.getY(i) < yCut) rm = Math.max(rm, Math.hypot(P.getX(i) - cx, P.getZ(i) - cz));
+  let y0 = 1e9, y1 = -1e9; for (let i = 0; i < P.count; i++) if (P.getY(i) < yCut && Math.hypot(P.getX(i) - cx, P.getZ(i) - cz) > rm * 0.7) { y0 = Math.min(y0, P.getY(i)); y1 = Math.max(y1, P.getY(i)); }
+  const r = rm * 1.015, h = (y1 - y0) * 0.95, cy = (y0 + y1) / 2;
+  const [c, x] = cvs(256, 256); x.fillStyle = '#1d1210'; x.font = '900 190px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (text.length === 2) { x.font = '900 120px serif'; x.fillText(text[0], 128, 66); x.fillText(text[1], 128, 192); } else x.fillText(text, 128, 132);
+  const m = new THREE.MeshStandardMaterial({ map: ctex(c, true, false), transparent: true, alphaTest: 0.35, roughness: 0.7, depthWrite: false });
+  for (const th of [0, Math.PI]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16, 1, true, th - 0.62, 1.24), m); p.position.set(cx, cy, cz); lantern.add(p); }
+}
 // ---- Phase4：C++で作った外壁・瓦の画像（assets/）。読めたら差し替え、読めなければ Canvas のまま ----
 const WALL_IMG = {};
 function wallImgSet(name, third) {
@@ -3432,9 +3484,10 @@ function buildNikkoScenery() {
   // ---- 東照宮の参道：杉並木・石灯籠・五重塔・陽明門ふうの門 ----
   const s0 = Track.sAt(-105, 196), s1 = Track.sAt(-105, 100);
   for (let s = s0; s < s1; s += 7) for (const side of [1, -1]) { const w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + rand(2.5, 4)), 0, _a); put('sugi_lod0', _a.x, _a.z, rand(0, 6.28), T.height(_a.x, _a.z) - 0.2, rand(1.2, 1.4)); if ((s - s0) % 14 < 7) { Track.world(s + 3.5, side * (w + 1.2), 0, _b); put('toro', _b.x, _b.z, faceRoad(s, side), T.height(_b.x, _b.z), 1.4); } }
-  { const pg = pagoda(5, 7, 34, '#c7402f', '#2f3338'); pg.position.set(-62, T.height(-62, 150), 150); pg.rotation.y = -Math.PI / 2; add(pg);
+  { const pg = pagoda(5, 7, 34, '#c7402f', '#2f3338'); pg.position.set(-62, T.height(-62, 150), 150); pg.rotation.y = -Math.PI / 2; add(pg); landmarkGLB(pg, 'pagoda_red');
     const gate = bigGate(18, 15, 9, { col: '#f1ece0', roof: '#2a2d31', upperCol: '#c9a04a' }); gate.position.set(-84, T.height(-84, 76), 74); add(gate);
-    const hd = hall(22, 14, 6, 8, { wall: '#2b2b2b', pillar: '#c9a04a', roof: '#25282c' }); hd.position.set(-80, T.height(-80, 50) + 2, 44); add(hd);
+    const hd = hall(22, 14, 6, 8, { wall: '#2b2b2b', pillar: '#c9a04a', roof: '#25282c' }); hd.position.set(-80, T.height(-80, 50) + 2, 44); add(hd); landmarkGLB(hd, 'main_hall').then(l => { if (!l) return; const f = new THREE.Mesh(new THREE.BoxGeometry(24, 8, 16), stdM('#9e978a', 0.9)); f.position.y = -4; f.receiveShadow = true; hd.add(f); }); // 斜面に建つので石垣を足す
+    for (const [x, k] of [[-83.6, 'lm_komainu_left'], [-76.4, 'lm_komainu_right']]) put(k, x, 55, 0, T.height(x, 55), 1.1);
     const tg = new THREE.Mesh(toriiGeo(25.5, 13, 1.1), stdM('#8f8a80', 0.9)); Track.world(s0 + 6, 0, 0, tg.position); Track.frame(s0 + 6, _t, _n, _u); tg.rotation.y = Math.atan2(_t.x, _t.z); tg.castShadow = HQ; add(tg); }
   // ---- 温泉街（日光の町並み） ----
   { const walls = [GeoBuf(), GeoBuf(), GeoBuf()], roofs = GeoBuf();
@@ -3458,7 +3511,7 @@ function buildNikkoScenery() {
   treesAlong(T, put, ['sugi_lod0', 'sugi_lod0', 'hinoki_lod0', 'akamatsu_lod0'], { step: 9, d0: 3, d1: 14, p: 0.75, skipPt: lakeSide, skip: s => skipNear(s) || (s > s0 - 5 && s < s1 + 5) });
   scatterForest(root, T, { kind: 'sugi', count: 5200, cx: 0, cz: -60, r: 720, gap: 10, color: '#2d4a2d', mask: (x, z) => !inLake(x, z) && !(Math.abs(x) < 16 && z > -140) && !(z > 175 && Math.abs(x) < 260), shadow: false });
   guardPosts(root, { skip: s => Track.world(s, 0, 0, _a).z > 165 });
-  MP.flush(['sugi_lod0', 'hinoki_lod0', 'akamatsu_lod0', 'toro']);
+  MP.flush(['sugi_lod0', 'hinoki_lod0', 'akamatsu_lod0', 'toro', 'lm_komainu_left', 'lm_komainu_right']);
 }
 // ================= 京都（花見小路・八坂の塔・二年坂と産寧坂・清水の舞台・千本鳥居） =================
 function buildKyotoScenery() {
@@ -3490,7 +3543,7 @@ function buildKyotoScenery() {
     }
     const me = gbMesh(hw, wm, 4); me.receiveShadow = true; me.castShadow = HQ; add(me); const rm = gbMesh(hr, roofMat(0, { roughness: 0.7, metalness: 0.15 })); add(rm); }
   // ---- 八坂の塔（五重塔） ----
-  { const pg = pagoda(5, 8, 40, '#c7402f', '#33373c'); pg.position.set(95, T.height(95, -128), -128); add(pg); }
+  { const pg = pagoda(5, 8, 40, '#c7402f', '#33373c'); pg.position.set(95, T.height(95, -128), -128); add(pg); landmarkGLB(pg, 'pagoda_dark', { s: 40 / 34 }); }
   // ---- 清水の舞台：道の上に張り出した舞台と、それを支える柱の格子 ----
   { const sc = F.stage; Track.world(sc, 0, 0, _a); Track.frame(sc, _t, _n, _u); const cx = _a.x, cz = _a.z, y0 = _a.y, yaw = Math.atan2(_t.x, _t.z);
     const g = new THREE.Group(); g.position.set(cx, y0, cz); g.rotation.y = yaw; add(g);
@@ -3507,7 +3560,7 @@ function buildKyotoScenery() {
     for (const [x, gy, z, h] of cols) { if (h < 0.6) continue; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, h, 8), wood); c.position.set(x, gy + h / 2, z); c.castShadow = HQ; g.add(c); }
     for (const yy of [4, 8, 12]) { for (let z = -D / 2 + 1; z <= D / 2 - 1; z += 4.5) { const xs = cols.filter(c => Math.abs(c[2] - z) < 0.1 && c[1] < yy).map(c => c[0]); if (xs.length < 2) continue; let a = xs[0]; for (let i = 1; i < xs.length; i++) { if (xs[i] - xs[i - 1] > 5) { a = xs[i]; continue; } const b = new THREE.Mesh(new THREE.BoxGeometry(xs[i] - xs[i - 1], 0.4, 0.3), dark); b.position.set((xs[i] + xs[i - 1]) / 2, yy, z); g.add(b); } } }
     { const side = [1, -1].map(sd => { const lx = sd * (W / 2 + 8); return [sd, T.height(cx + lx * Math.cos(yaw), cz - lx * Math.sin(yaw))]; }).sort((a, b) => b[1] - a[1])[0][0];
-      const hd = hall(30, 20, 8, 10, { wall: '#7a5a3d', pillar: '#8a6a4a', roof: '#4a3f37' }); hd.position.set(side * (W / 2 + 6), H - 1.2, 0); hd.rotation.y = -side * Math.PI / 2; g.add(hd);
+      const hd = hall(30, 20, 8, 10, { wall: '#7a5a3d', pillar: '#8a6a4a', roof: '#4a3f37' }); hd.position.set(side * (W / 2 + 6), H - 1.2, 0); hd.rotation.y = -side * Math.PI / 2; g.add(hd); landmarkGLB(hd, 'main_hall', { s: 1.36 });
       const fnd = new THREE.Mesh(new THREE.BoxGeometry(24, H, 34), stdM('#9e978a', 0.9)); fnd.position.set(side * (W / 2 + 6), H / 2 - 1.2, 0); g.add(fnd); }
     // 道の上に影ができるので、昼でも少し暗い天井（舞台の裏）
     for (let x = -W / 2; x < W / 2; x += 6) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.7, D), dark); j.position.set(x + 3, H - 0.7, 0); g.add(j); }
@@ -3528,7 +3581,9 @@ function buildKyotoScenery() {
       fg.position.set(_a.x, T.height(_a.x, _a.z), _a.z); fg.rotation.y = faceRoad(F.torii.s0, sd); add(fg); }
   }
   // ---- 八坂神社ふうの朱色の楼門（祇園の角） ----
-  { const p = new THREE.Vector3(60, 0, 280); const gate = bigGate(16, 14, 8, { col: '#d0452c', roof: '#2f3338', upperCol: '#d0452c' }); gate.position.set(p.x, T.height(p.x, p.z), p.z); gate.rotation.y = Math.PI; add(gate); }
+  { const p = new THREE.Vector3(60, 0, 280); const gate = bigGate(16, 14, 8, { col: '#d0452c', roof: '#2f3338', upperCol: '#d0452c' }); gate.position.set(p.x, T.height(p.x, p.z), p.z); gate.rotation.y = Math.PI; add(gate);
+    landmarkGLB(gate, 'gate', { s: 0.72, each: c => { const l = c.getObjectByName('lantern'); if (l) l.visible = false; } }); // 大提灯は東京の門だけ
+    for (const dx of [-13, 13]) put('lm_bench_parasol', p.x + dx, 268, rand(-0.5, 0.5), T.height(p.x + dx, 268)); }
   // ---- 紅葉と緑の木・竹・行灯 ----
   scatterForest(root, T, { kind: 'broad', species: ['momiji'], count: 1600, cx: 330, cz: -60, r: 420, gap: 8, color: '#b8452a', mask: (x, z) => T.height(x, z) > 4 && NOISE.n(x / 40, z / 40) > 0.45, shadow: false });
   scatterForest(root, T, { kind: 'broad', count: 1800, cx: 330, cz: -60, r: 480, gap: 8, color: '#3f6a35', mask: (x, z) => T.height(x, z) > 4, shadow: false });
@@ -3683,11 +3738,11 @@ function buildTottoriScenery() {
   for (const [x, z, r, h, p] of [[600, 60, 14, 18, 3], [640, 140, 9, 22, 2], [590, -40, 11, 14, 2], [660, -10, 7, 16, 1], [575, 200, 8, 10, 1], [620, 260, 12, 20, 2], [520, -150, 9, 12, 1], [700, 90, 16, 26, 3]]) rock(x, z, r, h, p);
   // 淤岐ノ島ふうの小島と鳥居
   rock(-215, -40, 16, 9, 3);
-  { const tg = new THREE.Mesh(toriiGeo(5, 5.5, 0.45), stdM('#d03a22', 0.6)); tg.position.set(-215, 8.5, -26); tg.castShadow = HQ; add(tg); }
+  { const tg = new THREE.Mesh(toriiGeo(5, 5.5, 0.45), stdM('#d03a22', 0.6)); tg.position.set(-215, 8.5, -26); tg.castShadow = HQ; add(tg); landmarkGLB(tg, 'torii_red', { s: 1.5 }); }
   // ---- 白兎神社：鳥居・社・白うさぎの像 ----
   { const s0 = Track.sAt(-170, 66), side = (Track.world(s0, 10, 0, _a).z > 66) ? 1 : -1, w = side > 0 ? Track.wl(s0) : Track.wr(s0);
     const at = dd => Track.world(s0, side * (w + dd), 0, V());
-    const g0 = at(4); const tg = new THREE.Mesh(toriiGeo(6, 6.5, 0.5), stdM('#efefe8', 0.8)); tg.position.set(g0.x, T.height(g0.x, g0.z), g0.z); tg.rotation.y = faceRoad(s0, side); tg.castShadow = HQ; add(tg);
+    const g0 = at(4); const tg = new THREE.Mesh(toriiGeo(6, 6.5, 0.5), stdM('#efefe8', 0.8)); tg.position.set(g0.x, T.height(g0.x, g0.z), g0.z); tg.rotation.y = faceRoad(s0, side); tg.castShadow = HQ; add(tg); landmarkGLB(tg, 'torii_stone', { s: 0.72 });
     const h0 = at(26); put('hokora', h0.x, h0.z, faceRoad(s0, side), T.height(h0.x, h0.z) + 0.1);
     for (const dd of [10, 16, 22]) for (const off of [-3, 3]) { const p = Track.world(s0 + off, side * (w + dd), 0, V()); put('toro', p.x, p.z, faceRoad(s0, side), T.height(p.x, p.z), 1); }
     // 白うさぎ（オリジナルの形）
