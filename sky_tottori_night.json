@@ -1,0 +1,19 @@
+{
+  "course": "tottori",
+  "tod": "night",
+  "source": "moon",
+  "sun": [
+    0.450789573,
+    0.621087856,
+    -0.641122949
+  ],
+  "sunCol": "#9cb0ff",
+  "sunI": 0.6,
+  "hemiSky": "#3a4c88",
+  "hemiGround": "#262534",
+  "hemiI": 0.85,
+  "fog": "#1c2946",
+  "fogNear": 90,
+  "fogFar": 820,
+  "exposure": 1.3
+}

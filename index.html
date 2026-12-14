@@ -1930,6 +1930,7 @@ function sfx(n) {
 
 // ================= 時間帯（昼・夕方・夜）と画面効果 =================
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // 夜になるほど光る物を登録しておき、時間帯を変えたらまとめて明るさを変える
@@ -2046,6 +2047,36 @@ function applyTOD(id) {
   NIGHT_SPOT.intensity = T.spot * 70; NIGHT_SPOT.visible = T.spot > 0;
   for (const e of GLOW) setGlow(e);
   postSettings(T.post);
+  loadPanorama(COURSE.id, CUR_TOD);
+}
+
+// ---- C++で作った空と遠景（Phase 3）：コース×時間帯ごとのパノラマ・映り込み用HDR・光の設定 ----
+// 読めたら差し替え、読めなければ今までの空のまま
+const PANO = { want: null, bg: null, env: null };
+const PANO_BG_I = 1.0;
+function fetchFirst(file, kind) {
+  const tryAt = i => i >= ASSET_DIRS.length ? Promise.resolve(null) : (kind === 'json'
+    ? fetch(ASSET_DIRS[i] + file).then(r => r.ok ? r.json() : tryAt(i + 1)).catch(() => tryAt(i + 1))
+    : new Promise(res => new RGBELoader().load(ASSET_DIRS[i] + file, t => res(t), undefined, () => res(tryAt(i + 1)))));
+  return tryAt(0);
+}
+function loadPanorama(course, tod) {
+  const key = course + '_' + tod; PANO.want = key;
+  Promise.all([loadTex('sky_' + key + '.webp', true), fetchFirst('env_' + key + '.hdr', 'hdr'), fetchFirst('sky_' + key + '.json', 'json')]).then(([bg, hdr, js]) => {
+    if (PANO.want !== key || !bg || !js) { if (bg && PANO.want !== key) bg.dispose(); if (hdr) hdr.dispose(); return; }
+    bg.mapping = THREE.EquirectangularReflectionMapping; bg.wrapT = THREE.ClampToEdgeWrapping;
+    if (PANO.bg && PANO.bg !== bg) PANO.bg.dispose();
+    PANO.bg = bg; scene.background = bg; scene.backgroundIntensity = PANO_BG_I; skyMesh.visible = false;
+    courseRoot.traverse(o => { if (o.userData.isFarTower) o.visible = false; }); // 電波塔は遠景の絵の方を使う
+    if (hdr) {
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromEquirectangular(hdr); pm.dispose(); hdr.dispose();
+      if (ENV_RT) ENV_RT.dispose(); ENV_RT = rt; scene.environment = rt.texture;
+    }
+    hemi.color.set(js.hemiSky); hemi.groundColor.set(js.hemiGround);
+    scene.fog.color.set(js.fog);
+    if (js.sunCol) sun.color.set(js.sunCol);
+  });
 }
 
 // ---- 画面効果（高画質モードのみ）：HDRで描いて、光のにじみ（ブルーム）→色の仕上げ ----
@@ -2882,7 +2913,7 @@ function buildTownScenery() {
     for (const [y, r] of [[220, 13], [300, 9]]) { const dk = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.8, 9, 16), new THREE.MeshStandardMaterial({ color: '#c9d2d9', metalness: 0.5, roughness: 0.3 })); dk.position.y = y; tw.add(dk); }
     const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.4, 70, 6), tm); ant.position.y = 400; tw.add(ant);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), glow(new THREE.MeshStandardMaterial({ color: '#ff5a4a', emissive: '#ff3b30', emissiveIntensity: 1 }), { day: 0.2, evening: 1.5, night: 3 })); tip.position.y = 436; tw.add(tip);
-    tw.position.set(640, 0, -520); add(tw); }
+    tw.position.set(640, 0, -520); tw.userData.isFarTower = true; add(tw); }
 
   // 家の外壁・屋根をまとめて作る
   const facadeMat = v => { const t = townFacade(v); return glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.9 }), { day: 0, evening: 0.35, night: 0.9 }, 'emissiveIntensity', 1); };

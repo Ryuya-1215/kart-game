@@ -1,0 +1,19 @@
+{
+  "course": "nikko",
+  "tod": "evening",
+  "source": "sun",
+  "sun": [
+    -0.598029747,
+    0.149507437,
+    -0.787405834
+  ],
+  "sunCol": "#ffae6b",
+  "sunI": 3.3,
+  "hemiSky": "#ffc39c",
+  "hemiGround": "#403632",
+  "hemiI": 0.5,
+  "fog": "#c58b80",
+  "fogNear": 110,
+  "fogFar": 950,
+  "exposure": 1.02
+}

@@ -1,0 +1,19 @@
+{
+  "course": "toyama",
+  "tod": "evening",
+  "source": "sun",
+  "sun": [
+    -0.598029747,
+    0.149507437,
+    -0.787405834
+  ],
+  "sunCol": "#ffae6b",
+  "sunI": 3.3,
+  "hemiSky": "#ffcfb4",
+  "hemiGround": "#755b5d",
+  "hemiI": 0.5,
+  "fog": "#daa5a1",
+  "fogNear": 110,
+  "fogFar": 950,
+  "exposure": 1.02
+}

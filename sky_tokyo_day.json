@@ -1,0 +1,19 @@
+{
+  "course": "tokyo",
+  "tod": "day",
+  "source": "sun",
+  "sun": [
+    -0.420568151,
+    0.720973973,
+    0.550744007
+  ],
+  "sunCol": "#fff1dc",
+  "sunI": 3.0,
+  "hemiSky": "#dbe9f5",
+  "hemiGround": "#77726a",
+  "hemiI": 0.6,
+  "fog": "#b6d2e8",
+  "fogNear": 260,
+  "fogFar": 1250,
+  "exposure": 1
+}
