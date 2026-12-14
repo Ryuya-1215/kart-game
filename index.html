@@ -1426,9 +1426,10 @@ function buildTrack() {
   applyPBR(MATS.wall, 'concrete', 2).then(r => r && ok());
   if (city) applyPBR(MATS.skirt, 'concrete', 3, { color: '#bdbab4' }); else applyPBR(MATS.skirt, 'rock', 3).then(r => r && ok());
   applyPBR(MATS.side, 'concrete', 1.6, { color: town ? '#b3aea6' : '#cfc9be' });
-  { const sh = { nikko: ['rock', 3, '#b3ad9f'], kyoto: ['concrete', 1.2, '#b9b2a4'], toyama: ['concrete', 3, '#f4f6fa'], tottori: ['concrete', 3, '#e6d2a4'] }[COURSE.id]; if (sh) applyPBR(MATS.shoulder, sh[0], sh[1], { color: sh[2] }); }
-  loadPBR('sand').then(p => { if (!p) return; const n = p.normalMap.clone(); n.repeat.set(1 / 3, 1 / 3); n.needsUpdate = true; MATS.sandroad.normalMap = n; MATS.sandroad.map = null; MATS.sandroad.color.set('#e9d3a4'); MATS.sandroad.needsUpdate = true; });
-  stoneTexture().then(t => { if (t) { MATS.stone.map = t; MATS.stone.color.set('#ffffff'); MATS.stone.needsUpdate = true; } });
+  { const sh = { nikko: ['rock', 3, '#b3ad9f'], kyoto: ['concrete', 1.2, '#b9b2a4'], toyama: ['concrete', 3, '#f4f6fa'], tottori: ['sanddune', 6, '#ffffff'] }[COURSE.id]; if (sh) applyPBR(MATS.shoulder, sh[0], sh[1], { color: sh[2] }); }
+  // 砂丘の砂・京都の石畳：C++で作った素材（無ければ以前の作り方に戻る）
+  if (FEAT.sand) applyPBR(MATS.sandroad, 'sanddune', 6).then(ok => { if (ok) return; loadPBR('sand').then(p => { if (!p) return; const n = p.normalMap.clone(); n.repeat.set(1 / 3, 1 / 3); n.needsUpdate = true; MATS.sandroad.normalMap = n; MATS.sandroad.map = null; MATS.sandroad.color.set('#e9d3a4'); MATS.sandroad.needsUpdate = true; }); });
+  if (FEAT.paved) applyPBR(MATS.stone, 'stone', 3, { roughness: 1 }).then(ok => { if (!ok) stoneTexture().then(t => { if (t) { MATS.stone.map = t; MATS.stone.color.set('#ffffff'); MATS.stone.needsUpdate = true; } }); });
   if (town) { applyPBR(MATS.tile, 'concrete', 0.8, { color: '#e2cfb2' }); applyPBR(MATS.bank, 'turf', 1.2, { color: '#b9d49a' }); applyPBR(MATS.gravel, 'concrete', 0.5, { color: '#dedbd3' }); }
   if (city) { applyPBR(MATS.roadAnti, 'asphalt', 4, { color: '#5a5f8c', roughness: 0.55 }); }
   loadPBR('asphalt').then(set => { if (!set) return; const n = set.normalMap.clone(); n.repeat.set(0.25, 0.25); n.needsUpdate = true; MATS.paint.normalMap = n; MATS.paint.map = null; MATS.paint.needsUpdate = true; });
@@ -2162,6 +2163,10 @@ function streetLights(grp, opts) {
 
 // ---- コースの切り替え ----
 let COURSE_TOD = null;
+function seededRandom(key) {
+  let h = 2166136261; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
 function setCourse(id, tod) {
   id = COURSES[id] ? id : DEFAULT_COURSE; tod = TOD_SET[tod] ? tod : 'day';
   if (Track.id !== id || !courseRoot.children.length) {
@@ -2169,8 +2174,12 @@ function setCourse(id, tod) {
     for (let i = GLOW.length - 1; i >= 0; i--) if (GLOW[i].course) GLOW.splice(i, 1);
     WATER_N = null;
     loadCourse(id);
-    buildTrack();
-    ({ tokyo: buildTownScenery, nikko: buildNikkoScenery, kyoto: buildKyotoScenery, toyama: buildToyamaScenery, tottori: buildTottoriScenery }[COURSE.scenery] || buildTownScenery)();
+    // 景色の配置は毎回同じにする（コースごとに決まった乱数。光や影の焼き込みに必要）
+    const rnd = Math.random; Math.random = seededRandom(id);
+    try {
+      buildTrack();
+      ({ tokyo: buildTownScenery, nikko: buildNikkoScenery, kyoto: buildKyotoScenery, toyama: buildToyamaScenery, tottori: buildTottoriScenery }[COURSE.scenery] || buildTownScenery)();
+    } finally { Math.random = rnd; }
     mapBase = null;
   }
   applyTOD(tod);
@@ -2285,6 +2294,14 @@ function placeModels(root, key, list, shadow, onDone) {
         glow(mat, { day: 0.25, evening: 1.2, night: 2.2 }, 'emissiveIntensity', 1);
       }
       if (mat && mat.transparent && /leaf/i.test(mat.name)) { mat.transparent = false; mat.alphaTest = 0.5; mat.side = THREE.DoubleSide; }
+      if (D.tree && mat && !mat.userData.treeFade) { // C++で作った木：頂点カラーは「風の量」なので色には使わない。遠く（lodFar 以上）は板の木に任せて描かない
+        mat.userData.treeFade = true; mat.vertexColors = false; const far = D.lodFar.toFixed(1);
+        mat.onBeforeCompile = sh => {
+          sh.vertexShader = 'varying vec3 vTreeC;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\n vTreeC = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n#else\n vTreeC = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;\n#endif');
+          sh.fragmentShader = 'varying vec3 vTreeC;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n if (distance(cameraPosition.xz, vTreeC.xz) > ' + far + ') discard;');
+        };
+        mat.customProgramCacheKey = () => 'treefade' + far; mat.needsUpdate = true;
+      }
       const im = new THREE.InstancedMesh(o.geometry, mat, places.length);
       const all = places.map(P => new THREE.Matrix4().multiplyMatrices(P, o.matrixWorld));
       all.forEach((m, i) => im.setMatrixAt(i, m));
@@ -2671,7 +2688,7 @@ function buildTownScenery() {
     for (const dz of [-1, 1]) for (const dd of [10, 15]) { const k = at(sm + dz * 5.5, -(wr + dd)); put('toro', k.x, k.z, yaw, 0.08, 1.2); }
     const cz = at(sm - 11, -(wr + 9)); put('chozu', cz.x, cz.z, yaw + Math.PI / 2, 0.08, 1.4);
     for (const s of [SC.s0 + 18, SC.s0 + 34, SC.s1 - 34, SC.s1 - 18]) { const t = at(s, -(Track.wr(s) + 0.9)); put('toro', t.x, t.z, facing(s, -1), 0.08, 1.05); }
-    for (const [ds, dd, k] of [[-26, 12, 'sakura'], [-22, 34, 'sakura'], [24, 36, 'shidare'], [44, 22, 'sakura']]) { const t = at(sm + ds, -(wr + dd)); put(k, t.x, t.z, rand(0, 6.28), 0.08, rand(0.85, 1.05)); rectMark(t.x, t.z, 0, 6, 6); }
+    for (const [ds, dd, k] of [[-26, 12, 'sakura_lod0'], [-22, 34, 'sakura_lod0'], [24, 36, 'shidare'], [44, 22, 'sakura_lod0']]) { const t = at(sm + ds, -(wr + dd)); put(k, t.x, t.z, rand(0, 6.28), 0.08, rand(0.85, 1.05)); rectMark(t.x, t.z, 0, 6, 6); }
     // 境内の範囲は家を建てない
     const c = at(sm, -(wr + 16)); rectMark(c.x, c.z, yaw, 60, 40);
     // 石畳の参道
@@ -2865,9 +2882,9 @@ function buildTownScenery() {
   { for (let s = sAt(262, -110); s < sAt(262, 140); s += 13) for (const side of [1, -1]) {
       const y = Track.world(s, 0, 0, _a).y, wall = side > 0 ? Track.wl(s) : Track.wr(s), dd = side * (wall + 0.25 + y * 1.7 + rand(2, 5));
       Track.world(s + rand(-2, 2), dd, 0, _b); if (!rectFree(_b.x, _b.z, 0, 4, 4)) continue; rectMark(_b.x, _b.z, 0, 6, 6);
-      put(Math.random() < 0.8 ? 'sakura' : 'shidare', _b.x, _b.z, rand(0, 6.28), 0.05, rand(0.8, 1.05));
+      put(Math.random() < 0.8 ? 'sakura_lod0' : 'shidare', _b.x, _b.z, rand(0, 6.28), 0.05, rand(0.9, 1.15));
     }
-    for (const x of [RIV.x0 - 5, RIV.x1 + 5]) for (let z = -380; z < 380; z += 19) { if (Math.abs(z - RZ) < 10 || Math.abs(z - 150) < 16 || Math.abs(z + 130) < 14) continue; if (!rectFree(x, z, 0, 3, 3)) continue; put(Math.random() < 0.85 ? 'sakura' : 'shidare', x + rand(-1, 1), z + rand(-3, 3), rand(0, 6.28), 0.05, rand(0.75, 1)); }
+    for (const x of [RIV.x0 - 5, RIV.x1 + 5]) for (let z = -380; z < 380; z += 19) { if (Math.abs(z - RZ) < 10 || Math.abs(z - 150) < 16 || Math.abs(z + 130) < 14) continue; if (!rectFree(x, z, 0, 3, 3)) continue; put(Math.random() < 0.85 ? 'sakura_lod0' : 'shidare', x + rand(-1, 1), z + rand(-3, 3), rand(0, 6.28), 0.05, rand(0.85, 1.1)); }
     // 土手の上の行灯
     for (let s = sAt(262, -120); s < sAt(262, 145); s += 18) for (const side of [1, -1]) { const wall = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (wall + 0.7), 0, _a); put('andon', _a.x, _a.z, facing(s, side), _a.y); }
   }
@@ -2938,10 +2955,11 @@ function buildTownScenery() {
   }
   // ---- モデルを並べる ----
   ASSET_STATE.models = 0; ASSET_STATE.modelsWant = Object.keys(PL).filter(k => k !== 'house').length;
+  treeImpostorsFromPlaced(root, PL);
   const big = ['sento', 'koba', 'temple', 'hokora', 'koban', 'postoffice', 'apartment', 'danchi', 'zakkyo', 'office', 'shophouse', 'pharmacy', 'diner', 'clinic', 'torii'];
   for (const [key, list] of Object.entries(PL)) {
     if (key === 'house') continue;
-    placeModels(root, key, list, big.includes(key) || key === 'sakura' || key === 'shidare' || SHOP_ONE.includes(key), ok => { if (ok) ASSET_STATE.models = (ASSET_STATE.models || 0) + 1; });
+    placeModels(root, key, list, big.includes(key) || key === 'sakura_lod0' || key === 'shidare' || SHOP_ONE.includes(key), ok => { if (ok) ASSET_STATE.models = (ASSET_STATE.models || 0) + 1; });
   }
   // 'house' は frontage 用の手続き的な家（その場で作る）
   if (PL.house) { const hb = { walls: [0, 1, 2, 3, 4].map(() => GeoBuf()), roofs: [0, 1, 2].map(() => GeoBuf()) };
@@ -2949,7 +2967,7 @@ function buildTownScenery() {
     hb.walls.forEach((b, v) => { if (!b.p.length) return; const me = gbMesh(b, facadeMat(v), 6); me.castShadow = HQ; me.receiveShadow = true; add(me); });
     hb.roofs.forEach((b, i) => { if (!b.p.length) return; const me = gbMesh(b, new THREE.MeshStandardMaterial({ map: roofTexture(i), roughness: 0.75, metalness: 0.1 })); me.castShadow = HQ; me.receiveShadow = true; add(me); }); }
 }
-BMODELS.sakura.far = BMODELS.shidare.far = 420;
+BMODELS.shidare.far = 420;
 BMODELS.vending = BMODELS.vending || { w: 3.8, d: 0.8, h: 1.8, ox: -1.9, oz: -0.4, far: 260 };
 BMODELS.house = { w: 7.6, d: 7.8, h: 7.6, ox: -3.8, oz: -3.9 };
 // ================= 地形のあるコースの共通部品（地形・森・水・和風の建物） =================
@@ -2957,7 +2975,7 @@ const stdM = (color, rough = 0.85, metal = 0, extra = {}) => new THREE.MeshStand
 const smooth01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // なめらかなノイズ（値ノイズ＋fbm）
 const NOISE = (() => {
-  const P = new Float32Array(512); for (let i = 0; i < 512; i++) P[i] = Math.random();
+  const P = new Float32Array(512), r = seededRandom('noise'); for (let i = 0; i < 512; i++) P[i] = r();
   const h = (x, z) => P[((x * 73856093) ^ (z * 19349663)) & 511];
   const n = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi, u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
     return lerp(lerp(h(xi, zi), h(xi + 1, zi), u), lerp(h(xi, zi + 1), h(xi + 1, zi + 1), u), v); };
@@ -2983,7 +3001,7 @@ function trackIndex(step = 2) {
 }
 
 // 2種類の素材を混ぜる地形の材質（tw=0：A、1：B）。UVはワールド座標
-function terrainMaterial(nameA, tileA, colA, nameB, tileB, colB) {
+function terrainMaterial(nameA, tileA, colA, nameB, tileB, colB, colBLoaded) {
   const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true;
   const U = { tA: { value: white }, tB: { value: white }, sA: { value: 1 / tileA }, sB: { value: 1 / tileB }, cA: { value: new THREE.Color(colA) }, cB: { value: new THREE.Color(colB) } };
   const m = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0 });
@@ -2995,7 +3013,7 @@ function terrainMaterial(nameA, tileA, colA, nameB, tileB, colB) {
   };
   m.customProgramCacheKey = () => 'terrain2';
   if (nameA) loadPBR(nameA).then(p => { if (p) U.tA.value = p.map; });
-  if (nameB) loadPBR(nameB).then(p => { if (p) U.tB.value = p.map; });
+  if (nameB) loadPBR(nameB).then(p => { if (p) { U.tB.value = p.map; if (colBLoaded) U.cB.value.set(colBLoaded); } });
   return m;
 }
 
@@ -3035,22 +3053,71 @@ function buildTerrain(root, o) {
   return { height, clear, idx, mesh };
 }
 
-// 遠くまで続く森（軽い手作りの木を大量に）。kind: 'sugi' | 'pine' | 'snowfir' | 'broad'
+// ---- C++で作った木（Phase 2）：近くは3Dモデル（*_lod0.glb）、遠くは8方向から描いた板（インポスター） ----
+const TREE_SP = ['sugi', 'hinoki', 'akamatsu', 'kuromatsu', 'momiji', 'broadleaf', 'sakura', 'snowfir'];
+const TREE_LOD_FAR = 125; // この距離より遠い木は板で描く（画面ごとに判定）
+for (const sp of TREE_SP) BMODELS[sp + '_lod0'] = { w: 6, d: 6, h: 20, ox: -3, oz: -3, far: TREE_LOD_FAR + 10, tree: true, lodFar: TREE_LOD_FAR, sp };
+let IMPOSTOR = null;
+function loadImpostors() {
+  if (IMPOSTOR) return IMPOSTOR;
+  const dirs = ['models/', 'assets/', ''];
+  const getJSON = i => i >= dirs.length ? Promise.resolve(null) : fetch(dirs[i] + 'trees_impostor.json').then(r => r.ok ? r.json().then(js => ({ js, dir: dirs[i] })) : getJSON(i + 1)).catch(() => getJSON(i + 1));
+  return IMPOSTOR = getJSON(0).then(r => r && new Promise(res => new THREE.TextureLoader().load(r.dir + 'trees_impostor.png', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; res({ js: r.js, tex: t }); }, undefined, () => res(null))));
+}
+// items: { sp, x, y, z, yaw, sc, near }。near より近いカメラからは描かない（そこは3Dモデルが描く）
+function impostorForest(root, items, onFail) {
+  if (!items.length) return;
+  loadImpostors().then(I => {
+    if (!root.parent) return; if (!I) { onFail && onFail(); return; }
+    const N = items.length, base = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), g = new THREE.InstancedBufferGeometry();
+    g.index = base.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, base.attributes[k]);
+    const a0 = new Float32Array(N * 4), a1 = new Float32Array(N * 4);
+    items.forEach((t, i) => { const row = Math.max(0, TREE_SP.indexOf(t.sp)), R = I.js.rows[row], q = R.quadMeters * (t.sc || 1); a0.set([t.x, t.y, t.z, t.yaw || 0], i * 4); a1.set([row, q, R.rootUV_bottomLeft[1] * q, t.near || 0], i * 4); });
+    g.setAttribute('iA', new THREE.InstancedBufferAttribute(a0, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(a1, 4)); g.instanceCount = N;
+    const m = new THREE.MeshStandardMaterial({ map: I.tex, alphaTest: 0.42, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = 'attribute vec4 iA;\nattribute vec4 iB;\n' + sh.vertexShader
+        .replace('#include <uv_vertex>', `#include <uv_vertex>
+  vec3 tC = iA.xyz; vec2 tv = cameraPosition.xz - tC.xz; float tD = length(tv); vec2 tdir = tv / max(tD, 0.001);
+  float tIdx = mod(floor((atan(tdir.x, tdir.y) - iA.w) / 0.7853982 + 0.5), 8.0);
+  vMapUv = vec2((tIdx + uv.x) / 8.0, 1.0 - (iB.x + 1.0) / 8.0 + uv.y / 8.0);`)
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(tdir.x * 0.6, 1.0, tdir.y * 0.6));')
+        .replace('#include <begin_vertex>', `float tShow = tD < iB.w ? 0.0 : 1.0;
+  vec3 transformed = tC + (vec3(tdir.y, 0.0, -tdir.x) * position.x * iB.y + vec3(0.0, position.y * iB.y - iB.z, 0.0)) * tShow;`);
+    };
+    m.customProgramCacheKey = () => 'impostor8';
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; root.add(mesh);
+  });
+}
+// 置いた3Dの木（*_lod0）と同じ場所に、遠く用の板の木も置く
+function treeImpostorsFromPlaced(root, PL) {
+  const items = [];
+  for (const [k, list] of Object.entries(PL)) { const D = BMODELS[k]; if (!D || !D.tree) continue; for (const [x, z, yaw, y, sc] of list) items.push({ sp: D.sp, x, y: y != null ? y : 0.08, z, yaw, sc: sc || 1, near: TREE_LOD_FAR }); }
+  impostorForest(root, items);
+}
+// 遠くまで続く森（板の木を大量に）。kind: 'sugi' | 'pine' | 'snowfir' | 'broad'。species で樹種を指定できる
 function scatterForest(root, T, o) {
+  const species = o.species || { sugi: ['sugi', 'sugi', 'sugi', 'hinoki'], pine: ['kuromatsu', 'kuromatsu', 'akamatsu'], snowfir: ['snowfir'], broad: ['broadleaf'] }[o.kind];
+  const list = [];
+  for (let n = 0; n < o.count * 4 && list.length < o.count; n++) {
+    const x = o.cx + rand(-o.r, o.r), z = o.cz + rand(-o.r, o.r);
+    if (o.mask && !o.mask(x, z)) continue;
+    if (T.clear(x, z) < (o.gap || 8)) continue;
+    const y = T.height(x, z); if (o.minY != null && y < o.minY) continue; if (o.maxY != null && y > o.maxY) continue;
+    list.push([x, y - 0.3, z, rand(0, 6.28), rand(0.8, 1.2)]);
+  }
+  impostorForest(root, list.map(([x, y, z, yaw, sc]) => ({ sp: pick(species), x, y, z, yaw, sc })), () => scatterForestOld(root, list, o));
+  return list;
+}
+// 以前の手作りの木（木の素材が読めなかったときだけ使う）
+function scatterForestOld(root, list, o) {
   const kinds = {
     sugi: () => mergeGeos([new THREE.CylinderGeometry(0.25, 0.4, 6, 5).translate(0, 3, 0), new THREE.ConeGeometry(2.6, 9, 7).translate(0, 9, 0), new THREE.ConeGeometry(2.1, 7, 7).translate(0, 13.5, 0), new THREE.ConeGeometry(1.4, 5, 7).translate(0, 17.5, 0)]),
     pine: () => mergeGeos([new THREE.CylinderGeometry(0.22, 0.35, 6, 5).translate(0, 3, 0), new THREE.SphereGeometry(3, 7, 5).scale(1.3, 0.55, 1.3).translate(0.8, 7, 0), new THREE.SphereGeometry(2.4, 7, 5).scale(1.3, 0.5, 1.3).translate(-0.8, 8.5, 0.6)]),
     snowfir: () => mergeGeos([new THREE.CylinderGeometry(0.2, 0.3, 3, 5).translate(0, 1.5, 0), new THREE.ConeGeometry(2.4, 7, 7).translate(0, 5.5, 0), new THREE.ConeGeometry(1.6, 5, 7).translate(0, 9, 0)]),
     broad: () => mergeGeos([new THREE.CylinderGeometry(0.25, 0.35, 4, 5).translate(0, 2, 0), new THREE.IcosahedronGeometry(3.2, 1).translate(0, 6, 0), new THREE.IcosahedronGeometry(2.4, 1).translate(1.6, 7, 1)]),
   };
-  const geo = kinds[o.kind](), list = [];
-  for (let n = 0; n < o.count * 4 && list.length < o.count; n++) {
-    const x = o.cx + rand(-o.r, o.r), z = o.cz + rand(-o.r, o.r);
-    if (o.mask && !o.mask(x, z)) continue;
-    if (T.clear(x, z) < (o.gap || 8)) continue;
-    const y = T.height(x, z); if (o.minY != null && y < o.minY) continue; if (o.maxY != null && y > o.maxY) continue;
-    list.push([x, y - 0.3, z, rand(0, 6.28), rand(0.75, 1.35)]);
-  }
+  const geo = kinds[o.kind]();
   const m = stdM('#ffffff', 0.9, 0, { vertexColors: true });
   const im = new THREE.InstancedMesh(geo, m, list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   list.forEach(([x, y, z, r, sc], i) => { M.compose(_a.set(x, y, z), q.setFromAxisAngle(up, r), _b.set(sc, sc * rand(0.9, 1.15), sc)); im.setMatrixAt(i, M); im.setColorAt(i, c.set(o.color || '#2f4a2c').offsetHSL(rand(-0.02, 0.02), rand(-0.05, 0.05), rand(-0.05, 0.04))); });
@@ -3229,7 +3296,7 @@ for (const [k, [w, d, h]] of Object.entries(MODEL_DIMS)) BMODELS[k] = { w, d, h,
 function modelPlacer(root) {
   const PL = {};
   const put = (key, x, z, yaw, y, sc) => (PL[key] = PL[key] || []).push([x, z, yaw, y, sc]);
-  const flush = (shadowKeys = []) => { ASSET_STATE.models = 0; ASSET_STATE.modelsWant = Object.keys(PL).length; for (const [k, l] of Object.entries(PL)) placeModels(root, k, l, shadowKeys.includes(k), ok => { if (ok) ASSET_STATE.models++; }); if (!ASSET_STATE.modelsWant) ASSET_STATE.modelsWant = 0; };
+  const flush = (shadowKeys = []) => { treeImpostorsFromPlaced(root, PL); ASSET_STATE.models = 0; ASSET_STATE.modelsWant = Object.keys(PL).length; for (const [k, l] of Object.entries(PL)) placeModels(root, k, l, shadowKeys.includes(k), ok => { if (ok) ASSET_STATE.models++; }); if (!ASSET_STATE.modelsWant) ASSET_STATE.modelsWant = 0; };
   return { put, flush, PL };
 }
 function buildNikkoScenery() {
@@ -3286,7 +3353,7 @@ function buildNikkoScenery() {
   bridgeAt(Track.sAt(0, -150), 30, stdM('#9a9a96', 0.8, 0.2));
   // ---- 東照宮の参道：杉並木・石灯籠・五重塔・陽明門ふうの門 ----
   const s0 = Track.sAt(-105, 196), s1 = Track.sAt(-105, 100);
-  for (let s = s0; s < s1; s += 7) for (const side of [1, -1]) { const w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + rand(2.5, 4)), 0, _a); put('sugi', _a.x, _a.z, rand(0, 6.28), T.height(_a.x, _a.z) - 0.2, rand(0.9, 1.1)); if ((s - s0) % 14 < 7) { Track.world(s + 3.5, side * (w + 1.2), 0, _b); put('toro', _b.x, _b.z, faceRoad(s, side), T.height(_b.x, _b.z), 1.4); } }
+  for (let s = s0; s < s1; s += 7) for (const side of [1, -1]) { const w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + rand(2.5, 4)), 0, _a); put('sugi_lod0', _a.x, _a.z, rand(0, 6.28), T.height(_a.x, _a.z) - 0.2, rand(1.2, 1.4)); if ((s - s0) % 14 < 7) { Track.world(s + 3.5, side * (w + 1.2), 0, _b); put('toro', _b.x, _b.z, faceRoad(s, side), T.height(_b.x, _b.z), 1.4); } }
   { const pg = pagoda(5, 7, 34, '#c7402f', '#2f3338'); pg.position.set(-62, T.height(-62, 150), 150); pg.rotation.y = -Math.PI / 2; add(pg);
     const gate = bigGate(18, 15, 9, { col: '#f1ece0', roof: '#2a2d31', upperCol: '#c9a04a' }); gate.position.set(-84, T.height(-84, 76), 74); add(gate);
     const hd = hall(22, 14, 6, 8, { wall: '#2b2b2b', pillar: '#c9a04a', roof: '#25282c' }); hd.position.set(-80, T.height(-80, 50) + 2, 44); add(hd);
@@ -3310,10 +3377,10 @@ function buildNikkoScenery() {
   for (const [x, z, r] of [[-120, -260, 0.4], [150, -300, -0.6]]) { const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(6, 2, 22), stdM('#f4f4f2', 0.5)); hull.position.y = 0.6; b.add(hull); const cab = new THREE.Mesh(new THREE.BoxGeometry(5, 2.2, 12), stdM('#2c3e50', 0.4)); cab.position.y = 2.6; b.add(cab); b.position.set(x, LAKE_Y - 0.2, z); b.rotation.y = r; add(b); }
   // ---- 森：近くはモデルの杉、遠くは軽い木 ----
   const skipNear = s => { Track.world(s, 0, 0, _a); return _a.z > 160 || (_a.z < -140 && Math.abs(_a.x) < 230 && false); };
-  treesAlong(T, put, ['sugi', 'sugi', 'hinoki', 'akamatsu'], { step: 9, d0: 3, d1: 14, p: 0.75, skipPt: lakeSide, skip: s => skipNear(s) || (s > s0 - 5 && s < s1 + 5) });
+  treesAlong(T, put, ['sugi_lod0', 'sugi_lod0', 'hinoki_lod0', 'akamatsu_lod0'], { step: 9, d0: 3, d1: 14, p: 0.75, skipPt: lakeSide, skip: s => skipNear(s) || (s > s0 - 5 && s < s1 + 5) });
   scatterForest(root, T, { kind: 'sugi', count: 5200, cx: 0, cz: -60, r: 720, gap: 10, color: '#2d4a2d', mask: (x, z) => !inLake(x, z) && !(Math.abs(x) < 16 && z > -140) && !(z > 175 && Math.abs(x) < 260), shadow: false });
   guardPosts(root, { skip: s => Track.world(s, 0, 0, _a).z > 165 });
-  MP.flush(['sugi', 'hinoki', 'akamatsu', 'toro']);
+  MP.flush(['sugi_lod0', 'hinoki_lod0', 'akamatsu_lod0', 'toro']);
 }
 // ================= 京都（花見小路・八坂の塔・二年坂と産寧坂・清水の舞台・千本鳥居） =================
 function buildKyotoScenery() {
@@ -3385,16 +3452,16 @@ function buildKyotoScenery() {
   // ---- 八坂神社ふうの朱色の楼門（祇園の角） ----
   { const p = new THREE.Vector3(60, 0, 280); const gate = bigGate(16, 14, 8, { col: '#d0452c', roof: '#2f3338', upperCol: '#d0452c' }); gate.position.set(p.x, T.height(p.x, p.z), p.z); gate.rotation.y = Math.PI; add(gate); }
   // ---- 紅葉と緑の木・竹・行灯 ----
-  scatterForest(root, T, { kind: 'broad', count: 1600, cx: 330, cz: -60, r: 420, gap: 8, color: '#b8452a', mask: (x, z) => T.height(x, z) > 4 && NOISE.n(x / 40, z / 40) > 0.45, shadow: false });
+  scatterForest(root, T, { kind: 'broad', species: ['momiji'], count: 1600, cx: 330, cz: -60, r: 420, gap: 8, color: '#b8452a', mask: (x, z) => T.height(x, z) > 4 && NOISE.n(x / 40, z / 40) > 0.45, shadow: false });
   scatterForest(root, T, { kind: 'broad', count: 1800, cx: 330, cz: -60, r: 480, gap: 8, color: '#3f6a35', mask: (x, z) => T.height(x, z) > 4, shadow: false });
   scatterForest(root, T, { kind: 'sugi', count: 700, cx: 450, cz: -200, r: 350, gap: 10, color: '#2d4a2d', mask: (x, z) => T.height(x, z) > 20, shadow: false });
-  treesAlong(T, put, ['sakura', 'shidare', 'hinoki'], { step: 18, d0: 3, d1: 10, p: 0.6, skip: s => (s > F.torii.s0 - 10 && s < F.torii.s1 + 10) || Track.world(s, 0, 0, _a).y < 2.5 });
+  treesAlong(T, put, ['sakura_lod0', 'shidare', 'momiji_lod0', 'hinoki_lod0'], { step: 18, d0: 3, d1: 10, p: 0.6, skip: s => (s > F.torii.s0 - 10 && s < F.torii.s1 + 10) || Track.world(s, 0, 0, _a).y < 2.5 });
   for (let s = 8; s < L; s += 16) { if (s > F.torii.s0 - 6 && s < F.torii.s1 + 6) continue; const side = Math.floor(s / 16) % 2 ? 1 : -1, w = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (w + 0.8), 0, _a); put('andon', _a.x, _a.z, faceRoad(s, side), T.height(_a.x, _a.z)); }
   // 鳥居の中の灯り（夜）
   { const lm = glow(stdM('#ffcf7a', 0.5, 0, { emissive: '#ffb04a', emissiveIntensity: 1 }), { day: 0.1, evening: 0.8, night: 1.5 }), list = [];
     for (let s = F.torii.s0 + 4; s < F.torii.s1; s += 13) for (const sd of [-1, 1]) { Track.world(s, sd * (Track.wl(s) + 0.4), 0, _a); list.push([_a.x, _a.y + 1.2, _a.z, 0]); }
     add(instAt(new THREE.BoxGeometry(0.5, 0.8, 0.5), lm, list, false)); }
-  MP.flush(['sakura', 'shidare', 'hinoki']);
+  MP.flush(['sakura_lod0', 'shidare', 'momiji_lod0', 'hinoki_lod0']);
 }
 // ================= 富山・立山（室堂・雪の大谷・トンネル・黒部ダム） =================
 function snowWallTexture() {
@@ -3429,6 +3496,7 @@ function buildToyamaScenery() {
     material: terrainMaterial('concrete', 9, '#f7f9fc', 'rock', 9, '#8f8a86'), farColor: '#e9eef4', farY: 30 });
   // ---- 雪の大谷：道の両側に高い雪の壁 ----
   { const sw = F.snowwall, m = stdM('#ffffff', 0.75, 0, { map: snowWallTexture(), side: THREE.DoubleSide });
+    applyPBR(m, 'snowwall', 0, { repeat: [1, 1], roughness: 1 }); // C++で作った雪の壁（8m四方。壁のUVは8m単位）
     const hh = s => 13 + NOISE.n(s / 18, 3) * 5 * smooth01(sw.s0, sw.s0 + 30, s) * (1 - smooth01(sw.s1 - 30, sw.s1, s)) - (1 - smooth01(sw.s0, sw.s0 + 30, s)) * 10 - smooth01(sw.s1 - 30, sw.s1, s) * 10;
     for (const side of [1, -1]) {
       const d = s => side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.45);
@@ -3446,6 +3514,7 @@ function buildToyamaScenery() {
   }
   // 雪の大谷以外の道ばたの雪の盛り上がり
   { const m = stdM('#f4f7fb', 0.8, 0, { map: snowWallTexture(), side: THREE.DoubleSide }), sw = F.snowwall;
+    applyPBR(m, 'snowwall', 0, { repeat: [0.75, 0.75], roughness: 1 });
     for (const side of [1, -1]) { const d = s => side * ((side > 0 ? Track.wl(s) : Track.wr(s)) + 0.45), h = s => 1.6 + NOISE.n(s / 9, side * 7) * 1.4;
       for (const [a, b] of [[0, sw.s0], [sw.s1, F.tunnel.s0 - 4], [F.dam.s1 + 10, L]]) if (b - a > 4) { const w = new THREE.Mesh(wallAlong(a, b, d, () => -0.3, h, 2, 6), m); w.receiveShadow = true; add(w); } } }
   // ---- 室堂：ターミナルの建物・山小屋・みくりが池 ----
@@ -3501,8 +3570,8 @@ function buildToyamaScenery() {
   }
   // ---- 雪をかぶった木（低い所だけ） ----
   scatterForest(root, T, { kind: 'snowfir', count: 2400, cx: 150, cz: -40, r: 760, gap: 9, color: '#2e4a3a', mask: (x, z) => !gorge(x, z) && !(x > DX + 15 && z > -240 && z < 360), maxY: 70, shadow: false });
-  treesAlong(T, put, ['momi'], { step: 12, d0: 4, d1: 14, p: 0.5, skip: s => (s > F.snowwall.s0 - 10 && s < F.tunnel.s1 + 10) || (s > F.dam.s0 - 15 && s < F.dam.s1 + 15) });
-  MP.flush(['momi']);
+  treesAlong(T, put, ['snowfir_lod0'], { step: 12, d0: 4, d1: 14, p: 0.5, skip: s => (s > F.snowwall.s0 - 10 && s < F.tunnel.s1 + 10) || (s > F.dam.s0 - 15 && s < F.dam.s1 + 15) });
+  MP.flush(['snowfir_lod0']);
 }
 // ================= 鳥取（白兎海岸と白兎神社・砂丘と馬の背・浦富海岸の岩と松） =================
 function buildTottoriScenery() {
@@ -3521,7 +3590,7 @@ function buildTottoriScenery() {
   };
   const T = buildTerrain(root, { size: 1700, cx: 80, cz: 40, cell: 5, blend: 26, nat,
     weight: (x, z, h, slope, near) => { const c = coast(x, z); return Math.max(duneZone(x, z) > 0.3 ? 1 : 0, c < 45 ? 1 : 0, h < 1 ? 1 : 0); },
-    material: terrainMaterial('grass', 5, '#a3b882', null, 5, '#ead6a8') });
+    material: terrainMaterial('grass', 5, '#a3b882', 'sanddune', 6, '#ead6a8', '#ffffff') });
   // ---- 海 ----
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), waterMaterial('#1f6f86', 300)); sea.position.set(0, -0.2, 0); add(sea);
   // 波打ち際の白い泡（海岸線にそって）
@@ -3532,7 +3601,7 @@ function buildTottoriScenery() {
   const rockM = stdM('#8c8478', 0.95); applyPBR(rockM, 'rock', 6, { color: '#c9bfb0' });
   const rock = (x, z, r, hgt, pine) => { const g = new THREE.DodecahedronGeometry(r, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * rand(0.85, 1.15), (y > 0 ? y * hgt / r : y * 0.6), p.getZ(i) * rand(0.85, 1.15)); } g.computeVertexNormals();
     const m = new THREE.Mesh(g, rockM); m.position.set(x, -0.5, z); m.rotation.y = rand(0, 6.28); m.castShadow = HQ; m.receiveShadow = true; add(m);
-    if (pine) for (let k = 0; k < pine; k++) put('kuromatsu', x + rand(-r * 0.4, r * 0.4), z + rand(-r * 0.4, r * 0.4), rand(0, 6.28), hgt - 1.2, rand(0.45, 0.7)); };
+    if (pine) for (let k = 0; k < pine; k++) put('kuromatsu_lod0', x + rand(-r * 0.4, r * 0.4), z + rand(-r * 0.4, r * 0.4), rand(0, 6.28), hgt - 1.2, rand(0.7, 1.0)); };
   for (const [x, z, r, h, p] of [[600, 60, 14, 18, 3], [640, 140, 9, 22, 2], [590, -40, 11, 14, 2], [660, -10, 7, 16, 1], [575, 200, 8, 10, 1], [620, 260, 12, 20, 2], [520, -150, 9, 12, 1], [700, 90, 16, 26, 3]]) rock(x, z, r, h, p);
   // 淤岐ノ島ふうの小島と鳥居
   rock(-215, -40, 16, 9, 3);
@@ -3577,11 +3646,11 @@ function buildTottoriScenery() {
     Track.world(sp, Track.wl(sp) + 2.5, 0, sgn.position); sgn.position.y = T.height(sgn.position.x, sgn.position.z); sgn.rotation.y = faceRoad(sp, 1); add(sgn);
   }
   // ---- 松林（内陸） ----
-  treesAlong(T, put, ['kuromatsu', 'kuromatsu', 'akamatsu'], { step: 11, d0: 3, d1: 14, p: 0.7, skipPt: (x, z) => duneZone(x, z) > 0.2 || coast(x, z) < 20 });
+  treesAlong(T, put, ['kuromatsu_lod0', 'kuromatsu_lod0', 'akamatsu_lod0'], { step: 11, d0: 3, d1: 14, p: 0.7, skipPt: (x, z) => duneZone(x, z) > 0.2 || coast(x, z) < 20 });
   scatterForest(root, T, { kind: 'pine', count: 2600, cx: 80, cz: 220, r: 700, gap: 9, color: '#2f4a2a', mask: (x, z) => duneZone(x, z) < 0.15 && coast(x, z) > 40, minY: 0.5, shadow: false });
   // 浜辺の小屋・海の家
   for (const [x, z] of [[-150, 20], [-60, -10]]) { if (T.clear(x, z) < 4) continue; const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.BoxGeometry(8, 3.2, 6), stdM('#dccfb4', 0.85)); b.position.y = 1.6; g.add(b); const r = new THREE.Mesh(hipRoof(8, 6, 1.4, 0.8, 0.05), stdM('#3f6b8f', 0.6)); r.position.y = 3.2; g.add(r); g.position.set(x, T.height(x, z), z); g.rotation.y = rand(-0.3, 0.3); g.traverse(o => { if (o.isMesh) o.castShadow = HQ; }); add(g); }
-  MP.flush(['kuromatsu', 'akamatsu', 'hokora']);
+  MP.flush(['kuromatsu_lod0', 'akamatsu_lod0', 'hokora']);
 }
 // ================= 乗り物（すべてオリジナルデザイン） =================
 // カート・スクーター・オフロードバイク・レーサーバイク・まるっこバギー・クジラバギー・レトロレーサー
