@@ -2187,7 +2187,7 @@ function setCourse(id, tod) {
 }
 
 // ---- 重さの自動調整：カクつくときは解像度→アンチエイリアス→光のにじみ→影の細かさの順に軽くする ----
-const PERF = { scale: 1, acc: 0, frames: 0, slow: 0, fast: 0, wait: 0, fps: 0, level: 0, el: null };
+const PERF = { scale: 1, acc: 0, frames: 0, slow: 0, fast: 0, wait: 0, fps: 0, level: 0, el: null, done: [], tries: {}, calls: 0, tris: 0, ms: 0, worst: 0 };
 function basePR() {
   const n = Math.max(1, G.players.length);
   return Math.min(window.devicePixelRatio || 1, HQ ? (n >= 3 ? 1 : n === 2 ? 1.2 : 1.5) : 1);
@@ -2196,32 +2196,47 @@ function applyPR() {
   const pr = Math.max(0.5, basePR() * PERF.scale);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); resize(); }
 }
-function perfDegrade() { // 画質の落とし方：まず目立たないものから。解像度は最後に少しだけ
+// 画質の自動調整：重いときは目立たないものから順に下げ、軽くなったら逆の順に戻す
+// （同じ項目を何度も上げ下げしてチラつかないように、戻すのは1項目2回まで）
+const PERF_STEPS = [
+  { id: 'shadow', ok: () => HQ && sun.castShadow && sun.shadow.mapSize.x > 1024, down: () => setShadowSize(1024), up: () => setShadowSize(2048) },
+  { id: 'aa2', ok: () => POST.on && POST.samples > 2, down: () => setSamples(2), up: () => setSamples(4) },
+  { id: 'bloom', ok: () => POST.on && POST.bloomOn, down: () => { POST.bloomOn = false; }, up: () => { POST.bloomOn = true; } },
+  { id: 'res85', ok: () => PERF.scale > 0.86, down: () => { PERF.scale = 0.85; applyPR(); }, up: () => { PERF.scale = 1; applyPR(); } },
+  { id: 'aa0', ok: () => POST.on && POST.samples > 0, down: () => setSamples(0), up: () => setSamples(2) },
+  { id: 'res75', ok: () => PERF.scale > 0.76, down: () => { PERF.scale = 0.75; applyPR(); }, up: () => { PERF.scale = 0.85; applyPR(); } },
+];
+function setShadowSize(n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+function setSamples(n) { POST.samples = n; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } }
+function perfDegrade() {
   if (PERF.scale > 1) { PERF.scale = 1; applyPR(); return true; }
-  if (HQ && sun.castShadow && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } return true; }
-  if (POST.on && POST.bloomOn) { POST.bloomOn = false; return true; }
-  if (POST.on && POST.samples > 2) { POST.samples = 2; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } return true; }
-  if (PERF.scale > 0.86) { PERF.scale = 0.85; applyPR(); return true; }
-  if (POST.on && POST.samples > 0) { POST.samples = 0; if (POST.rt) { POST.rt.dispose(); POST.rt = null; } return true; }
-  if (PERF.scale > 0.76) { PERF.scale = 0.75; applyPR(); return true; }
+  for (const st of PERF_STEPS) { if (PERF.done.includes(st.id) || !st.ok()) continue; st.down(); PERF.done.push(st.id); return true; }
   return false;
 }
-function perfImprove() { // 余裕があれば元に戻し、高精細な画面でなければ少しだけ高い解像度で描く
+function perfImprove() {
+  const last = PERF.done[PERF.done.length - 1];
+  if (last && (PERF.tries[last] || 0) < 2) { PERF.tries[last] = (PERF.tries[last] || 0) + 1; PERF.done.pop(); PERF_STEPS.find(s => s.id === last).up(); return; }
+  if (PERF.done.length) return; // 戻せない項目が残っているときは、それ以上は上げない
   const dpr = window.devicePixelRatio || 1, top = HQ && dpr < 1.5 && G.players.length <= 1 ? 1.3 : 1;
   if (PERF.scale < top) { PERF.scale = Math.min(top, PERF.scale + 0.1); applyPR(); }
 }
 // レース中、1秒ごとに速さを測る
 function perfSample(dt) {
-  PERF.acc += dt; PERF.frames++;
+  PERF.acc += dt; PERF.frames++; PERF.worst = Math.max(PERF.worst, dt);
+  if (PERF.el) { const ri = renderer.info.render; PERF.calls += ri.calls; PERF.tris += ri.triangles; renderer.info.reset(); }
   if (PERF.acc < 1) return;
-  const fps = PERF.frames / PERF.acc; PERF.fps = fps; PERF.acc = 0; PERF.frames = 0;
-  if (PERF.el) PERF.el.textContent = `${fps.toFixed(0)} fps  解像度${Math.round(PERF.scale * 100)}%${POST.on ? '' : ' 軽量'}${POST.on && !POST.samples ? ' AA切' : ''}${POST.on && !POST.bloomOn ? ' にじみ切' : ''}`;
+  const fps = PERF.frames / PERF.acc; PERF.fps = fps;
+  if (PERF.el) {
+    const off = [!POST.on ? '軽量モード' : '', PERF.done.includes('shadow') ? '影:軽' : '', POST.on && POST.samples === 2 ? 'AA:2倍' : '', POST.on && !POST.samples ? 'AA:切' : '', POST.on && !POST.bloomOn ? 'にじみ:切' : ''].filter(Boolean).join(' ');
+    PERF.el.textContent = `${fps.toFixed(0)} fps（いちばん遅い1コマ ${(PERF.worst * 1000).toFixed(0)}ms）解像度${Math.round(PERF.scale * 100)}%  描画${Math.round(PERF.calls / PERF.frames)}回 ${(PERF.tris / PERF.frames / 1e6).toFixed(2)}M三角形${off ? '  ' + off : ''}  [${G.course}・${G.players.length || 1}人]`;
+  }
+  PERF.acc = 0; PERF.frames = 0; PERF.calls = 0; PERF.tris = 0; PERF.worst = 0;
   if (PERF.wait > 0) { PERF.wait--; return; }
   if (fps < 46) { PERF.fast = 0; if (++PERF.slow >= 3) { PERF.slow = 0; if (perfDegrade()) PERF.wait = 2; } }
   else if (fps > 57) { PERF.slow = 0; if (++PERF.fast >= 5) { PERF.fast = 0; perfImprove(); PERF.wait = 2; } }
   else { PERF.slow = 0; PERF.fast = 0; }
 }
-if (Q.has('fps')) { PERF.el = document.createElement('div'); Object.assign(PERF.el.style, { position: 'fixed', right: '6px', bottom: '6px', zIndex: 99, font: '700 12px sans-serif', color: '#fff', background: 'rgba(0,0,0,.55)', padding: '3px 6px', borderRadius: '6px', pointerEvents: 'none' }); document.body.append(PERF.el); }
+if (Q.has('fps')) { renderer.info.autoReset = false; PERF.el = document.createElement('div'); Object.assign(PERF.el.style, { position: 'fixed', right: '6px', bottom: '6px', zIndex: 99, font: '700 12px sans-serif', color: '#fff', background: 'rgba(0,0,0,.55)', padding: '3px 6px', borderRadius: '6px', pointerEvents: 'none' }); document.body.append(PERF.el); }
 // ================= 街コースの景色（建物・高架鉄道と駅・モール・運河・電柱など） =================
 // 看板の文字・駅名・店名はすべて架空・一般名詞。実在の店や会社のロゴは使わない。
 const CITY_TEX = {};
