@@ -2616,8 +2616,9 @@ function roofTexture(v) {
   CITY_TEX[key] = ctex(c); return CITY_TEX[key];
 }
 // 切妻屋根の家（walls/roof/gable はそれぞれの GeoBuf）。ridge は幅方向
-function gbGable(walls, roof, cx, cz, yaw, w, d, h, rise, o, tw, th) {
-  gbBox(walls, null, cx, cz, yaw, w, d, 0, h, rand(0, 5.4), 0, tw, th);
+function gbGable(walls, roof, cx, cz, yaw, w, d, h, rise, o, tw, th, uo) {
+  const ru = rand(0, 5.4); // 乱数の順番を変えないため、uo を指定したときも引く
+  gbBox(walls, null, cx, cz, yaw, w, d, 0, h, uo != null ? uo : ru, 0, tw, th);
   const cs = Math.cos(yaw), sn = Math.sin(yaw);
   const P = (lx, lz, y) => new THREE.Vector3(cx + lx * cs + lz * sn, y, cz - lx * sn + lz * cs);
   const W = w / 2 + o, D = d / 2 + o, sl = Math.hypot(D, rise) / 3, hd = h - o * rise / (d / 2);
@@ -2843,7 +2844,7 @@ function buildTownScenery() {
     for (const side of [1, -1]) for (let s = s0; s + 3.6 < s1; s += 3.7) {
       const sc = s + 1.8, wall = side > 0 ? Track.wl(sc) : Track.wr(sc); Track.world(sc, side * (wall + 0.9 + 2.6), 0, _a); const yaw = facing(sc, side);
       if (!rectFree(_a.x, _a.z, yaw, 3.0, 4.6)) continue; rectMark(_a.x, _a.z, yaw, 3.6, 5.2);
-      gbGable(nm.walls, nm.roofs, _a.x, _a.z, yaw, 3.6, 5.2, 3.3, 0.9, 0.55, 3.6 * 4, 3.3);
+      gbGable(nm.walls, nm.roofs, _a.x, _a.z, yaw, 3.6, 5.2, 3.3, 0.9, 0.55, 3.6 * 4, 3.3, 3.6 * (Math.floor(s / 3.7) % 4)); // 正面に店1軒ぶんがぴったり入る位置
       if (Math.random() < 0.5) { Track.world(sc, side * (wall + 0.6), 2.9, _c); put('chochin', _c.x, _c.z, yaw, 2.2); }
     }
   }
@@ -2916,12 +2917,15 @@ function buildTownScenery() {
     tw.position.set(640, 0, -520); tw.userData.isFarTower = true; add(tw); }
 
   // 家の外壁・屋根をまとめて作る
-  const facadeMat = v => { const t = townFacade(v); return glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.9 }), { day: 0, evening: 0.35, night: 0.9 }, 'emissiveIntensity', 1); };
+  // 5種類の家 → 画像3種類を色違いで使い回す（3＝茶色のサイディング、4＝少し黄みのモルタル）
+  const HOUSE_IMG = [[0, null], [1, null], [2, null], [1, '#cdb49a'], [0, '#f0e2c8']];
+  const facadeMat = v => { const t = townFacade(v); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.9 }), { day: 0, evening: 0.35, night: 0.9 }, 'emissiveIntensity', 1);
+    wallImg('house_' + HOUSE_IMG[v][0], m, { emis: '#ffe0ae', color: HOUSE_IMG[v][1] }); return m; };
   for (let v = 0; v < 5; v++) {
     const m = facadeMat(v);
     for (const b of [houses.walls[v], upper.walls[v]]) if (b.p.length) { const me = gbMesh(b, m, 6); me.castShadow = HQ; me.receiveShadow = true; add(me); }
   }
-  houses.roofs.forEach((b, i) => { if (!b.p.length) return; const m = new THREE.MeshStandardMaterial({ map: roofTexture(i), roughness: 0.75, metalness: 0.1 }); const me = gbMesh(b, m); me.castShadow = HQ; me.receiveShadow = true; add(me); });
+  houses.roofs.forEach((b, i) => { if (!b.p.length) return; const m = roofMat(i); const me = gbMesh(b, m); me.castShadow = HQ; me.receiveShadow = true; add(me); });
   if (upper.flat.p.length) { const m = new THREE.MeshStandardMaterial({ color: '#a7a39c', map: grainRep(0.2), roughness: 0.95 }); applyPBR(m, 'concrete', 0, { repeat: [1, 1], color: '#bdb8b0' }); const me = gbMesh(upper.flat, m, 6); me.castShadow = HQ; me.receiveShadow = true; add(me); }
 
   // ---- 土手と川沿いの桜・灯り ----
@@ -2978,8 +2982,8 @@ function buildTownScenery() {
     for (let s = 40; s < L; s += 97) { if (inArc(s) || inSC(s) || Track.world(s, 0, 0, _a).y > 0.3) continue; const side = Math.random() < 0.5 ? 1 : -1, wall = side > 0 ? Track.wl(s) : Track.wr(s); Track.world(s, side * (wall + 0.7), 0, _a); put(Math.random() < 0.6 ? 'vending' : 'postbox', _a.x, _a.z, facing(s, side)); }
   }
 
-  if (nm.walls.p.length) { const t = nakamiseTexture(); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.8 }), { day: 0.15, evening: 0.6, night: 1 }, 'emissiveIntensity', 1); const me = gbMesh(nm.walls, m, 3); me.castShadow = HQ; me.receiveShadow = true; add(me);
-    const rm = gbMesh(nm.roofs, new THREE.MeshStandardMaterial({ map: roofTexture(2), color: '#9fc0b0', roughness: 0.6, metalness: 0.3 })); rm.castShadow = HQ; add(rm); }
+  if (nm.walls.p.length) { const t = nakamiseTexture(); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.8 }), { day: 0.15, evening: 0.6, night: 1 }, 'emissiveIntensity', 1); wallImg('nakamise', m, { emis: '#ffd18a' }); const me = gbMesh(nm.walls, m, 3); me.castShadow = HQ; me.receiveShadow = true; add(me);
+    const rm = gbMesh(nm.roofs, roofMat(0)); rm.castShadow = HQ; add(rm); }
   // ---- 隅田川：屋形船と赤い橋 ----
   { const cx = (RIV.x0 + RIV.x1) / 2;
     const boat = () => { const b = new THREE.Group(); const hull = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.2, 17), stdM('#5a3a26', 0.7)); hull.position.y = 0.3; b.add(hull);
@@ -3011,7 +3015,7 @@ function buildTownScenery() {
   if (PL.house) { const hb = { walls: [0, 1, 2, 3, 4].map(() => GeoBuf()), roofs: [0, 1, 2].map(() => GeoBuf()) };
     for (const [x, z, yaw] of PL.house) gbGable(hb.walls[Math.floor(rand(0, 5))], hb.roofs[Math.floor(rand(0, 3))], x, z, yaw, BMODELS.house.w, BMODELS.house.d, 5.8, 1.8, 0.45, 5.4, 5.8);
     hb.walls.forEach((b, v) => { if (!b.p.length) return; const me = gbMesh(b, facadeMat(v), 6); me.castShadow = HQ; me.receiveShadow = true; add(me); });
-    hb.roofs.forEach((b, i) => { if (!b.p.length) return; const me = gbMesh(b, new THREE.MeshStandardMaterial({ map: roofTexture(i), roughness: 0.75, metalness: 0.1 })); me.castShadow = HQ; me.receiveShadow = true; add(me); }); }
+    hb.roofs.forEach((b, i) => { if (!b.p.length) return; const me = gbMesh(b, roofMat(i)); me.castShadow = HQ; me.receiveShadow = true; add(me); }); }
 }
 BMODELS.shidare.far = 420;
 BMODELS.vending = BMODELS.vending || { w: 3.8, d: 0.8, h: 1.8, ox: -1.9, oz: -0.4, far: 260 };
@@ -3295,6 +3299,30 @@ function wallAlong(s0, s1, dfn, h0fn, h1fn, step = 2, uScale = 6) {
 }
 // 置いた物の向き：道の方を向く yaw
 function faceRoad(s, side) { Track.frame(s, _t, _n, _u); return Math.atan2(-side * _n.x, -side * _n.z); }
+// ---- Phase4：C++で作った外壁・瓦の画像（assets/）。読めたら差し替え、読めなければ Canvas のまま ----
+const WALL_IMG = {};
+function wallImgSet(name, third) {
+  return WALL_IMG[name] || (WALL_IMG[name] = Promise.all([loadTex(name + '_basecolor.jpg', true), loadTex(name + '_normal.jpg'), loadTex(name + '_' + third + '.jpg', third === 'emissive')])
+    .then(([map, normalMap, x]) => map ? { map, normalMap, x } : null));
+}
+// o.emis：夜の灯りの色（画像はグレースケール） o.color：同じ画像を色違いで使うときの色
+function wallImg(name, mat, o = {}) {
+  return wallImgSet(name, 'emissive').then(s => {
+    if (!s) return false;
+    mat.map = s.map; if (s.normalMap) { mat.normalMap = s.normalMap; mat.normalScale.set(o.ns || 1, o.ns || 1); }
+    if (s.x) { mat.emissiveMap = s.x; mat.emissive.set(o.emis || '#ffd9a0'); }
+    mat.color.set(o.color || '#ffffff'); mat.needsUpdate = true; return true;
+  });
+}
+// 瓦屋根：0＝いぶし銀、1＝赤茶、2＝いぶし銀を少し青く
+const ROOF_IMG = [['kawara_0', '#ffffff'], ['kawara_1', '#ffffff'], ['kawara_0', '#c4d0de']];
+function roofMat(v, o = {}) {
+  const m = new THREE.MeshStandardMaterial({ map: roofTexture(v), roughness: o.roughness != null ? o.roughness : 0.75, metalness: o.metalness != null ? o.metalness : 0.1 });
+  if (o.color) m.color.set(o.color);
+  const [name, col] = ROOF_IMG[v % 3];
+  wallImgSet(name, 'roughness').then(s => { if (!s) return; m.map = s.map; if (s.normalMap) m.normalMap = s.normalMap; if (s.x) { m.roughnessMap = s.x; m.roughness = 1; } m.metalness = 0.05; m.color.set(col); m.needsUpdate = true; });
+  return m;
+}
 // 町家（京都）や温泉宿の並び：木の格子の外壁
 function machiyaTexture(v = 0) {
   if (CITY_TEX['machiya' + v]) return CITY_TEX['machiya' + v];
@@ -3314,10 +3342,14 @@ function machiyaTexture(v = 0) {
   noiseFill(g, W, H, 0.08, 3000);
   CITY_TEX['machiya' + v] = { map: ctex(c), emissiveMap: ctex(e) }; return CITY_TEX['machiya' + v];
 }
+function machiyaMat(v) {
+  const t = machiyaTexture(v); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.85 }), { day: 0, evening: 0.55, night: 1.1 }, 'emissiveIntensity', 1);
+  wallImg('machiya_' + (v % 3), m, { emis: '#ffbe72' }); return m;
+}
 // 町家の壁（3種類）をまとめてメッシュにする
 function machiyaMeshes(root, walls, roofs) {
-  walls.forEach((b, v) => { if (!b.p.length) return; const t = machiyaTexture(v); const m = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.85 }), { day: 0, evening: 0.55, night: 1.1 }, 'emissiveIntensity', 1); const me = gbMesh(b, m, 4); me.castShadow = HQ; me.receiveShadow = true; root.add(me); });
-  if (roofs.p.length) { const rm = gbMesh(roofs, new THREE.MeshStandardMaterial({ map: roofTexture(0), roughness: 0.7, metalness: 0.15 })); rm.castShadow = HQ; root.add(rm); }
+  walls.forEach((b, v) => { if (!b.p.length) return; const me = gbMesh(b, machiyaMat(v), 4); me.castShadow = HQ; me.receiveShadow = true; root.add(me); });
+  if (roofs.p.length) { const rm = gbMesh(roofs, roofMat(0, { roughness: 0.7, metalness: 0.15 })); rm.castShadow = HQ; rm.receiveShadow = true; root.add(rm); }
 }
 // 町家の列：GeoBuf に壁、屋根は別の GeoBuf
 function machiyaRow(walls, roofs, s0, s1, side, o = {}) {
@@ -3328,7 +3360,7 @@ function machiyaRow(walls, roofs, s0, s1, side, o = {}) {
     Track.world(sc, dd, 0, _a); const yaw = faceRoad(sc, side);
     if (o.ok && !o.ok(_a.x, _a.z)) { s += 3; continue; }
     const wb = Array.isArray(walls) ? pick(walls) : walls, n0 = wb.p.length, r0 = roofs.p.length;
-    gbGable(wb, roofs, _a.x, _a.z, yaw, w, 10, rand(5.5, 6.6), 1.6, 0.7, 9, 6.8);
+    gbGable(wb, roofs, _a.x, _a.z, yaw, w, 10, rand(5.5, 6.6), 1.6, 0.7, 9, 6.8, 4.5 - w / 2); // のれんの入口を正面の真ん中に
     // 道の高さに合わせて持ち上げる（坂の町並み）
     if (o.lift !== false) { for (let i = n0; i < wb.p.length; i += 3) wb.p[i + 1] += y - 0.2; for (let i = r0; i < roofs.p.length; i += 3) roofs.p[i + 1] += y - 0.2; }
     if (o.mark) o.mark(_a.x, _a.z, yaw, w, 10);
@@ -3449,14 +3481,14 @@ function buildKyotoScenery() {
   const rows = [[Track.sAt(0, 110), Track.sAt(0, -55)], [Track.sAt(25, -80), F.stage - 40], [Track.sAt(160, 236), L - 30]];
   for (const [a, b] of rows) for (const side of [1, -1]) machiyaRow(walls, roofs, a, b, side, { ok: (x, z) => T.clear(x, z) > 4.5 });
   machiyaMeshes(root, walls, roofs);
-  const t = machiyaTexture(1); const wm = glow(new THREE.MeshStandardMaterial({ map: t.map, emissiveMap: t.emissiveMap, emissive: '#ffffff', roughness: 0.85 }), { day: 0, evening: 0.55, night: 1.1 }, 'emissiveIntensity', 1);
+  const wm = machiyaMat(1);
   // 平らな町に低い家をうめる（瓦屋根の住宅）
   { const hw = GeoBuf(), hr = GeoBuf(); const used = [];
     for (let z = -420; z < 520; z += 11) for (let x = -480; x < 200; x += 11) {
       const jx = x + rand(-2, 2), jz = z + rand(-2, 2); if (T.clear(jx, jz) < 9 || T.height(jx, jz) > 2.5) continue;
       gbGable(hw, hr, jx, jz, Math.random() < 0.5 ? 0 : Math.PI / 2, rand(7, 9.5), rand(7, 9), rand(5.2, 6.4), 1.7, 0.6, 9, 6.8);
     }
-    const me = gbMesh(hw, wm, 4); me.receiveShadow = true; me.castShadow = HQ; add(me); const rm = gbMesh(hr, new THREE.MeshStandardMaterial({ map: roofTexture(0), roughness: 0.7, metalness: 0.15 })); add(rm); }
+    const me = gbMesh(hw, wm, 4); me.receiveShadow = true; me.castShadow = HQ; add(me); const rm = gbMesh(hr, roofMat(0, { roughness: 0.7, metalness: 0.15 })); add(rm); }
   // ---- 八坂の塔（五重塔） ----
   { const pg = pagoda(5, 8, 40, '#c7402f', '#33373c'); pg.position.set(95, T.height(95, -128), -128); add(pg); }
   // ---- 清水の舞台：道の上に張り出した舞台と、それを支える柱の格子 ----
