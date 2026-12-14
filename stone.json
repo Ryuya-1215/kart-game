@@ -1,0 +1,15 @@
+{
+  "type": "stone",
+  "meters": 3,
+  "frequency": 10,
+  "roughness": 0.79,
+  "rgb": [
+    152,
+    149,
+    143
+  ],
+  "seed": 9943,
+  "detail": 1,
+  "relief": 1,
+  "weather": 1
+}

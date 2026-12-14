@@ -1,0 +1,15 @@
+{
+  "type": "concrete",
+  "meters": 3,
+  "frequency": 45,
+  "roughness": 0.84,
+  "rgb": [
+    172,
+    170,
+    165
+  ],
+  "seed": 9942,
+  "detail": 1,
+  "relief": 1,
+  "weather": 1
+}

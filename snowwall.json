@@ -1,0 +1,15 @@
+{
+  "type": "snowwall",
+  "meters": 8,
+  "frequency": 28,
+  "roughness": 0.8,
+  "rgb": [
+    230,
+    238,
+    244
+  ],
+  "seed": 9944,
+  "detail": 1,
+  "relief": 1,
+  "weather": 1
+}

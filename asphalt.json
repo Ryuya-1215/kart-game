@@ -1,0 +1,15 @@
+{
+  "type": "asphalt",
+  "meters": 4,
+  "frequency": 472,
+  "roughness": 0.83,
+  "rgb": [
+    91,
+    92,
+    94
+  ],
+  "seed": 9941,
+  "detail": 1,
+  "relief": 1,
+  "weather": 1
+}

@@ -1,0 +1,15 @@
+{
+  "type": "sanddune",
+  "meters": 6,
+  "frequency": 26,
+  "roughness": 0.88,
+  "rgb": [
+    226,
+    202,
+    166
+  ],
+  "seed": 9945,
+  "detail": 1,
+  "relief": 1,
+  "weather": 1
+}
