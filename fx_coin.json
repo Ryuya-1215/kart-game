@@ -1,0 +1,15 @@
+{
+  "image": "fx_coin.png",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "columns": 4,
+  "rows": 4,
+  "frameCount": 16,
+  "fps": 24,
+  "loop": true,
+  "order": "row-major-top-left",
+  "premultipliedAlpha": false,
+  "blend": "additive",
+  "colorSpace": "sRGB",
+  "generateMipmaps": false
+}

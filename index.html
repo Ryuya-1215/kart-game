@@ -1717,7 +1717,7 @@ function buildPickups() {
 function animatePickups(now) {
   BOX_U.time.value = now;
   G.boxes.forEach((b, i) => {
-    const m = boxMeshes[i]; if (!m) return; m.visible = b.on; if (!b.on) return;
+    const m = boxMeshes[i]; if (!m) return; if (m.userData.was && !b.on) puff('star', _a.copy(m.position).setY(m.position.y + 2.1), 2.2, 4.5, 0.6, 0.6, 1); m.userData.was = b.on; m.visible = b.on; if (!b.on) return;
     const u = m.userData, bob = Math.sin(now * 2 + u.ph) * 0.18;
     u.orb.position.y = u.star.position.y = 2.1 + bob;
     u.star.rotation.set(Math.sin(now + u.ph) * 0.3, now * 2.2 + u.ph, 0);
@@ -1726,7 +1726,7 @@ function animatePickups(now) {
     u.ring.scale.setScalar(1 + ((now * 0.8 + u.ph) % 1) * 0.5);
   });
   BOX_RING_M.opacity = 0.35 + Math.sin(now * 4) * 0.15; BOX_CORE_M.opacity = (CUR_TOD === 'night' ? 0.22 : 0.4) + Math.sin(now * 5) * 0.1;
-  G.coins.forEach((c, i) => { const m = coinMeshes[i]; if (!m) return; m.visible = c.on; m.rotation.y = now * 3; });
+  G.coins.forEach((c, i) => { const m = coinMeshes[i]; if (!m) return; if (m.userData.was && !c.on) puff('coin', m.getWorldPosition(_a), 1.4, 2.8, 0.5, 0.8, 1); m.userData.was = c.on; m.visible = c.on; m.rotation.y = now * 3; });
 }
 
 // ---- エフェクト ----
@@ -1738,6 +1738,7 @@ function fxLocal(f) {
     const m = new THREE.Mesh(f.k === 'sonic' || f.k === 'emp' ? FX_TORUS : FX_SPHERE, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.position.copy(_a); if (f.k !== 'boom' && f.k !== 'chomp') { Track.frame(f.s, _t, _n, _u); m.quaternion.setFromUnitVectors(_b.set(0, 0, 1), _u); }
     scene.add(m); FX.push({ m, t: 0, dur: f.k === 'emp' ? 0.9 : 0.6, r: f.k === 'boom' ? (f.r || 8) : f.k === 'sonic' ? 12 : f.k === 'emp' ? 40 : 2.5 });
+    if (f.k === 'boom' && FXS.explosion) { m.material.opacity = 0.35; FX[FX.length - 1].op = 0.35; const r = f.r || 8; puff('explosion', _b.copy(_a).setY(_a.y + 1.2), r * 0.6, r * 1.3, 0.55, 0.5, 1); }
     if (f.k === 'boom' && G.players.some(P => P.k && Math.abs(Track.ds(P.k.s, f.s)) < 40)) sfx('boom');
     if (f.k === 'emp') { flash(); }
   }
@@ -1745,8 +1746,51 @@ function fxLocal(f) {
 function updateFX(dt) {
   for (let i = FX.length - 1; i >= 0; i--) {
     const f = FX[i]; f.t += dt; const x = f.t / f.dur;
-    f.m.scale.setScalar(0.3 + x * f.r); f.m.material.opacity = 0.85 * (1 - x);
+    f.m.scale.setScalar(0.3 + x * f.r); f.m.material.opacity = (f.op || 0.85) * (1 - x);
     if (x >= 1) { scene.remove(f.m); f.m.material.dispose(); FX.splice(i, 1); }
+  }
+}
+// ---- Phase6：連番画像（パラパラ漫画）のエフェクト fx_*.png / fx_*.json。読めなければ今までの形のまま ----
+const FXS = {}, FXS_LIST = ['drift_blue', 'drift_orange', 'drift_purple', 'boost', 'dust', 'sand', 'snow', 'smoke', 'explosion', 'coin', 'star', 'splash'];
+let FXS_P = null;
+function fxSheetsLoad() {
+  return FXS_P || (FXS_P = Promise.all(FXS_LIST.map(n => Promise.all([loadTex('fx_' + n + '.png', true), fetchFirst('fx_' + n + '.json', 'json')]).then(([t, j]) => {
+    if (!t) return;
+    t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 1; t.userData.keep = true; // ミップなし（隣のコマが混ざらない）
+    FXS[n] = { t, j: Object.assign({ columns: 4, rows: 4, frameCount: 16, fps: 24, loop: true, blend: 'normal' }, j || {}) };
+  }))));
+}
+function fxSprite(n) {
+  const S = FXS[n], t = S.t.clone(); t.repeat.set(1 / S.j.columns, 1 / S.j.rows);
+  const add = S.j.blend === 'additive';
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !add }));
+  sp.userData.fx = n; sp.userData.maps = { [n]: t }; return sp;
+}
+function fxUse(sp, n) { // 同じスプライトで別の絵に替える
+  if (sp.userData.fx === n || !FXS[n]) return; const S = FXS[n];
+  let t = sp.userData.maps[n]; if (!t) { t = sp.userData.maps[n] = S.t.clone(); t.repeat.set(1 / S.j.columns, 1 / S.j.rows); }
+  sp.material.map = t; sp.material.blending = S.j.blend === 'additive' ? THREE.AdditiveBlending : THREE.NormalBlending; sp.material.needsUpdate = true; sp.userData.fx = n;
+}
+function fxFrame(sp, f) { const j = FXS[sp.userData.fx].j, i = Math.max(0, Math.min(j.frameCount - 1, Math.floor(f))); sp.material.map.offset.set((i % j.columns) / j.columns, 1 - (Math.floor(i / j.columns) + 1) / j.rows); }
+// 一回だけ再生する煙・爆発など（数に上限あり）
+const PUFFS = [], PUFF_MAX = 80, PUFF_VIEW = [];
+function puff(n, pos, s0, s1, dur, vy = 0, op = 1) {
+  if (!FXS[n]) return null;
+  let p = PUFFS.find(q => !q.on && q.sp.userData.fx === n) || (PUFFS.length < PUFF_MAX ? null : PUFFS.find(q => !q.on));
+  if (!p && PUFFS.length >= PUFF_MAX) { // 空きがなければ、いちばん消えかけのものを使い回す（爆発が出ないのを防ぐ）
+    let best = 0; for (const q of PUFFS) { const x = q.t / q.dur; if (x > best) { best = x; p = q; } } if (!p) return null; }
+  if (!p) { p = { sp: fxSprite(n), on: false }; PUFFS.push(p); scene.add(p.sp); }
+  fxUse(p.sp, n);
+  const add = FXS[n].j.blend === 'additive', dim = add ? 1 : CUR_TOD === 'night' ? 0.4 : CUR_TOD === 'evening' ? 0.75 : 1; // 夜は煙を暗く
+  p.sp.material.color.setScalar(dim); p.sp.position.copy(pos); p.sp.material.rotation = Math.random() * 6.28; p.sp.visible = true;
+  Object.assign(p, { on: true, t: 0, dur, s0, s1, vy, op, vx: (Math.random() - 0.5) * 1.2, vz: (Math.random() - 0.5) * 1.2 }); return p;
+}
+function updatePuffs(dt) {
+  for (const p of PUFFS) {
+    if (!p.on) continue; p.t += dt; const x = p.t / p.dur;
+    if (x >= 1 || !p.sp.parent) { p.on = false; p.sp.visible = false; continue; }
+    fxFrame(p.sp, x * FXS[p.sp.userData.fx].j.frameCount); p.sp.scale.setScalar(p.s0 + (p.s1 - p.s0) * x);
+    p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt; p.sp.material.opacity = p.op * (1 - x * x);
   }
 }
 function fxAll(f) { fxLocal(f); if (G.role === 'host') Net.broadcast({ t: 'fx', f }); }
@@ -1765,6 +1809,8 @@ function syncKartMeshes() {
 }
 
 function renderFrame(dt, now) {
+  if (!FXS_P) fxSheetsLoad();
+  PUFF_VIEW.length = 0; for (const P of G.players || []) if (P.k) PUFF_VIEW.push(P.k.s); // 煙は見ている人の近くだけ出す
   SKY_U.time.value = now;
   if (WATER_N) { WATER_N.offset.x = now * 0.012; WATER_N.offset.y = now * 0.02; }
   animateFlows(1 / 60);
@@ -1815,6 +1861,21 @@ function renderFrame(dt, now) {
     const showSp = !!(k.local && k.drift && !k.air);
     for (const sp of m.sparks) { sp.visible = showSp; if (showSp) { sp.rotation.set(Math.random() * 3, Math.random() * 3, 0); sp.scale.setScalar((lv ? 0.6 : 0.3) + Math.random() * 0.7 + lv * 0.25); } }
     if (showSp) m.sparkM.color.set(SPARK_COL[lv]);
+    // Phase6：火花・炎・タイヤの煙を連番画像で
+    if (FXS.drift_blue && !m.fxSp) { m.fxSp = m.sparks.map(s => { const sp = fxSprite('drift_blue'); sp.position.copy(s.position); sp.position.y += 0.3; sp.visible = false; s.parent.add(sp); return sp; }); }
+    if (FXS.boost && !m.fxFl) { m.fxFl = m.flame.children.slice().map(f => { f.visible = false; const sp = fxSprite('boost'); sp.position.copy(f.position); sp.position.z += 0.35; m.flame.add(sp); return sp; }); }
+    if (m.fxSp) m.fxSp.forEach((sp, j) => {
+      m.sparks[j].visible = false; sp.visible = showSp; if (!showSp) return;
+      fxUse(sp, lv >= 3 ? 'drift_purple' : lv >= 2 ? 'drift_orange' : 'drift_blue');
+      fxFrame(sp, (now * FXS[sp.userData.fx].j.fps + j * 5) % FXS[sp.userData.fx].j.frameCount); sp.scale.setScalar(lv ? 1.3 + lv * 0.35 : 0.8); sp.material.opacity = lv ? 1 : 0.6;
+    });
+    if (m.fxFl && m.flame.visible) m.fxFl.forEach((sp, j) => { fxFrame(sp, (now * FXS.boost.j.fps + j * 7) % FXS.boost.j.frameCount); sp.scale.setScalar(1.5 + Math.random() * 0.3); sp.material.color.set((fl & FL.slip) && !(fl & FL.boost) ? '#9fdcff' : '#ffffff'); });
+    if (FXS.smoke && !k.air && m.dispH < 1.5 && Math.abs(k.v) > 7 && (!PUFF_VIEW.length || PUFF_VIEW.some(s => Math.abs(Track.ds(s, k.s)) < 70))) {
+      const off = Math.abs(k.d) > ROAD + 0.4, sand = FEAT.sand && FEAT.sand.some(r => k.s >= r.s0 && k.s <= r.s1);
+      const surf = COURSE.id === 'toyama' ? 'snow' : COURSE.id === 'tottori' ? 'sand' : 'dust';
+      const kind = sand ? 'sand' : off ? surf : k.drift ? (COURSE.id === 'toyama' ? 'snow' : 'smoke') : '';
+      if (kind) { m.puffT = (m.puffT || 0) - dt; if (m.puffT <= 0) { m.puffT = k.drift ? 0.07 : 0.1; for (const s of m.sparks) { s.getWorldPosition(_a); _a.y += 0.25; puff(kind, _a, 0.9, kind === 'smoke' ? 2.6 : 2.2, kind === 'smoke' ? 0.8 : 0.6, kind === 'smoke' ? 1.2 : 0.5, kind === 'smoke' ? 0.55 : 0.8); } } }
+    }
     const stealth = !!(fl & FL.stealth);
     if (stealth !== !!m.stealthOn) { m.stealthOn = stealth; for (const mt of m.mats) { const o0 = mt.userData.op0 != null ? mt.userData.op0 : 1; mt.transparent = stealth || o0 < 1; mt.opacity = stealth ? (k.local ? 0.35 : 0.08) : o0; mt.needsUpdate = true; } }
     m.label.visible = !!m.label.material.map && !stealth;
@@ -1850,7 +1911,7 @@ function renderFrame(dt, now) {
   for (const [id, m] of projMeshes) if (!seen.has(id)) { scene.remove(m); projMeshes.delete(id); }
   // ボックス・コイン
   animatePickups(now);
-  updateFX(dt);
+  updateFX(dt); updatePuffs(dt);
   renderViews(dt);
 }
 
@@ -2047,7 +2108,7 @@ function applyTOD(id) {
   NIGHT_SPOT.intensity = T.spot * 70; NIGHT_SPOT.visible = T.spot > 0;
   for (const e of GLOW) setGlow(e);
   postSettings(T.post);
-  loadPanorama(COURSE.id, CUR_TOD);
+  loadPanorama(COURSE.id, CUR_TOD); loadLut(COURSE.id, CUR_TOD);
 }
 
 // ---- C++で作った空と遠景（Phase 3）：コース×時間帯ごとのパノラマ・映り込み用HDR・光の設定 ----
@@ -2082,14 +2143,18 @@ function loadPanorama(course, tod) {
 // ---- 画面効果（高画質モードのみ）：HDRで描いて、光のにじみ（ブルーム）→色の仕上げ ----
 const POST = { on: HQ && !Q.has('nopost'), rt: null, bloom: null, quad: null, w: 0, h: 0, set: null, samples: 4, bloomOn: true };
 const GRADE_M = new THREE.ShaderMaterial({
-  uniforms: { tDiffuse: { value: null }, exposure: { value: 1 }, sat: { value: 1 }, con: { value: 1 }, gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: new THREE.Vector3() }, vig: { value: 0.3 }, time: { value: 0 }, aspect: { value: 1 } },
+  uniforms: { tLut: { value: null }, lutMix: { value: 0 }, tDiffuse: { value: null }, exposure: { value: 1 }, sat: { value: 1 }, con: { value: 1 }, gain: { value: new THREE.Vector3(1, 1, 1) }, lift: { value: new THREE.Vector3() }, vig: { value: 0.3 }, time: { value: 0 }, aspect: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float exposure, sat, con, vig, time, aspect; uniform vec3 gain, lift; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse, tLut; uniform float lutMix; uniform float exposure, sat, con, vig, time, aspect; uniform vec3 gain, lift; varying vec2 vUv;
     vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
     vec3 aces(vec3 c){
       const mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
       const mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
       c *= exposure / 0.6; c = OUT * fit(IN * c); return clamp(c, 0.0, 1.0); }
+    // 32x32x32 の LUT（横に B のスライス32枚、スライスの中は 横＝R・上から下＝G）
+    vec3 lut(vec3 c){ float b = c.b * 31.0, b0 = floor(b), b1 = min(b0 + 1.0, 31.0);
+      vec2 p = vec2((c.r * 31.0 + 0.5) / 1024.0, (c.g * 31.0 + 0.5) / 32.0);
+      return mix(texture2D(tLut, p + vec2(b0 / 32.0, 0.0)).rgb, texture2D(tLut, p + vec2(b1 / 32.0, 0.0)).rgb, b - b0); }
     vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
@@ -2099,6 +2164,7 @@ const GRADE_M = new THREE.ShaderMaterial({
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, sat);
       c = (c - 0.5) * con + 0.5;
+      if (lutMix > 0.0) c = mix(c, lut(clamp(c, 0.0, 1.0)), lutMix);
       vec2 q = (vUv - 0.5) * vec2(aspect, 1.0);
       c *= 1.0 - vig * smoothstep(0.35, 1.05, length(q) * 1.15);
       c += (fract(sin(dot(vUv * 913.7 + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
@@ -2106,6 +2172,19 @@ const GRADE_M = new THREE.ShaderMaterial({
     }`,
   depthTest: false, depthWrite: false, toneMapped: false,
 });
+// Phase6：コースと時間帯ごとの色味（読めなければ使わない）。?lut=0 で切る、?lut=identity で確認用
+const LUT = { want: null, tex: null };
+function loadLut(course, tod) {
+  const q = Q.get('lut'); if (q === '0') { GRADE_M.uniforms.lutMix.value = 0; return; }
+  const key = q === 'identity' ? 'identity' : course + '_' + tod; LUT.want = key;
+  loadTex('lut_' + key + '.png', false).then(t => {
+    if (LUT.want !== key) { if (t) t.dispose(); return; }
+    if (!t) { GRADE_M.uniforms.lutMix.value = 0; return; }
+    t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 1; t.needsUpdate = true;
+    if (LUT.tex && LUT.tex !== t) LUT.tex.dispose();
+    LUT.tex = t; GRADE_M.uniforms.tLut.value = t; GRADE_M.uniforms.lutMix.value = 1;
+  });
+}
 function postSettings(p) {
   POST.set = p;
   GRADE_M.uniforms.sat.value = p.sat; GRADE_M.uniforms.con.value = p.con; GRADE_M.uniforms.vig.value = p.vig;
@@ -2871,7 +2950,7 @@ function buildTownScenery() {
     const sStart = L - sAt(0, 60) > 0 ? sAt(0, 60) : L - 100;
     // 雷門と仲見世（スタートの前後）
     { const sg = sAt(0, 22); const gate = bigGate(2 * WALL + 4, 13.5, 8, { lantern: true, lanternText: '雷門' }); Track.world(sg, 0, 0, gate.position); Track.frame(sg, _t, _n, _u); gate.rotation.y = Math.atan2(_t.x, _t.z); add(gate);
-      landmarkGLB(gate, 'gate', { each: c => { const l = c.getObjectByName('lantern'); let m = null; if (l) l.traverse(o => { if (!m && o.isMesh) m = o; }); if (m) lanternText(m, '雷門'); } });
+      landmarkGLB(gate, 'gate', { yaw: Math.PI, each: c => { const l = c.getObjectByName('lantern'); let m = null; if (l) l.traverse(o => { if (!m && o.isMesh) m = o; }); if (m) lanternText(m, '雷門'); } });
       for (const side of [1, -1]) { Track.world(sg, side * (WALL + 3.5), 0, _a); rectMark(_a.x, _a.z, gate.rotation.y, 8, 10); }
       // 人力車
       const rk = new THREE.Group(), blk = stdM('#1c1c1e', 0.4, 0.3), redS = stdM('#a3201b', 0.6);
@@ -3851,6 +3930,36 @@ function knobTireGeo(r, w) {
   });
 }
 
+// ---- Phase6：カートの質感（12台で共有。読めたら差し替え） ----
+let KART_SKIN = null, KART_SKIN_P = null;
+function kartSkinLoad() {
+  if (KART_SKIN_P) return KART_SKIN_P;
+  const L = (f, s) => loadTex(f, s);
+  return KART_SKIN_P = Promise.all([L('kartpaint_normal.jpg'), L('kartpaint_roughness.jpg'), L('tire_basecolor.jpg', true), L('tire_normal.jpg'), L('wheel_face.png', true), L('kart_numbers.png', true), L('carbon_basecolor.jpg', true), L('carbon_normal.jpg')])
+    .then(([pn, pr, tb, tn, wf, nums, cb, cn]) => {
+      const S = { pn, pr, tb, tn, cb, cn, face: null, nums: nums && nums.image, numTex: {} };
+      for (const t of [cb, cn]) if (t) t.repeat.set(3, 3);
+      if (wf) { // ホイールの絵は透明部分を濃い色で埋めてから使う（すき間から向こうが見えないように）
+        const [c, x] = cvs(256, 256); x.fillStyle = '#25282e'; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill(); x.drawImage(wf.image, 0, 0, 256, 256); S.face = ctex(c, true, false); wf.dispose();
+      }
+      for (const t of [pn, pr, tb, tn, cb, cn, S.face]) if (t) t.userData.keep = true; // カートを作り直しても捨てない
+      KART_SKIN = S; return S;
+    });
+}
+function kartNumberTex(S, num) {
+  if (S.numTex[num]) return S.numTex[num];
+  const [c, x] = cvs(128, 128), i = (num - 1) % 12;
+  x.fillStyle = '#1c2029'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.stroke();
+  x.drawImage(S.nums, (i % 4) * 256, Math.floor(i / 4) * 256, 256, 256, 8, 8, 112, 112);
+  const t = ctex(c, true, false); t.userData.keep = true; return S.numTex[num] = t;
+}
+function kartSkinApply(S, M) {
+  for (const m of [M.paint, M.paint2]) if (S.pn) { m.normalMap = S.pn; m.normalScale.set(0.35, 0.35); if (S.pr) { m.roughnessMap = S.pr; m.roughness = 1.1; } m.needsUpdate = true; }
+  if (S.tb) { M.tireM.map = S.tb; M.tireM.color.set('#cfcfcf'); if (S.tn) M.tireM.normalMap = S.tn; M.tireM.needsUpdate = true; }
+  if (S.cb) { M.dark.map = S.cb; M.dark.color.set('#d8dce2'); if (S.cn) { M.dark.normalMap = S.cn; M.dark.normalScale.set(0.6, 0.6); } M.dark.needsUpdate = true; }
+  if (S.face) { M.faceM.map = S.face; M.faceM.needsUpdate = true; for (const r of M.rims) r.material = [M.rimM, M.faceM, M.faceM]; for (const sp of M.spokes) sp.visible = false; }
+  if (S.nums) { M.numM.map = kartNumberTex(S, M.num); M.numM.needsUpdate = true; }
+}
 function buildKartMesh(color, num, typeIdx) {
   const T = VEHICLES[typeIdx % VEHICLES.length];
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -3870,6 +3979,7 @@ function buildKartMesh(color, num, typeIdx) {
   const glass = new Mat(Object.assign({ color: '#1a2a3a', metalness: 0.5, roughness: 0.05, transparent: true, opacity: 0.6 }, HQ ? { clearcoat: 1 } : {}));
   glass.userData.op0 = glass.opacity; glass.side = THREE.DoubleSide;
   const numM = new THREE.MeshStandardMaterial({ map: numberTex(num), transparent: true, roughness: 0.4 });
+  const faceM = new THREE.MeshStandardMaterial({ color: rimM.color, metalness: 0.6, roughness: 0.3 }), rims = [], spokes = [];
   const headM = carLightMats().head, tailM = carLightMats().tail;
   const key = 'v' + typeIdx;
   const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, parent = veh, shadow = true) => {
@@ -3883,9 +3993,9 @@ function buildKartMesh(color, num, typeIdx) {
     const spin = new THREE.Group(); pivot.add(spin);
     const tire = new THREE.Mesh(opt.knob ? knobTireGeo(r, w) : tireGeo(r, w), tireM); tire.castShadow = HQ; spin.add(tire);
     const sgn = x === 0 ? 1 : Math.sign(x);
-    const rim = new THREE.Mesh(cachedGeo('vrim' + r + w, () => new THREE.CylinderGeometry(r * 0.62, r * 0.62, w * 1.02, 22).rotateZ(Math.PI / 2)), rimM); spin.add(rim);
+    const rim = new THREE.Mesh(cachedGeo('vrim' + r + w, () => new THREE.CylinderGeometry(r * 0.62, r * 0.62, w * 1.02, 22).rotateZ(Math.PI / 2)), rimM); spin.add(rim); rims.push(rim);
     const hub = new THREE.Mesh(cachedGeo('vhub' + r + w, () => new THREE.CylinderGeometry(r * 0.24, r * 0.24, w * 1.12, 12).rotateZ(Math.PI / 2)), chrome); spin.add(hub);
-    for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(cachedGeo('vsp' + r + w, () => new THREE.BoxGeometry(w * 1.06, r * 0.9, r * 0.12)), dark); sp.rotation.x = i / 5 * Math.PI; spin.add(sp); }
+    for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(cachedGeo('vsp' + r + w, () => new THREE.BoxGeometry(w * 1.06, r * 0.9, r * 0.12)), dark); sp.rotation.x = i / 5 * Math.PI; spin.add(sp); spokes.push(sp); }
     if (x === 0) { const rim2 = rim; rim2.scale.set(1, 1, 1); }
     wheels.push(spin); if (front) steerPivots.push(pivot);
     return pivot;
@@ -4072,6 +4182,7 @@ function buildKartMesh(color, num, typeIdx) {
   const trail = new THREE.Group(); trail.position.set(0, 0.55, zr + 0.8); body.add(trail);
   const orbit = new THREE.Group(); orbit.position.y = 0.8; g.add(orbit);
   const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); label.position.y = 3.2; label.scale.set(4, 1, 1); label.visible = false; g.add(label);
+  { const M = { paint, paint2, tireM, dark, rimM, faceM, numM, rims, spokes, num }; if (KART_SKIN) kartSkinApply(KART_SKIN, M); else kartSkinLoad().then(S => kartSkinApply(S, M)); }
   scene.add(g);
   return { g, body, drv, head, swheel, wheels, steerPivots, glider, sparks, sparkM, flame, flameM, shield, rocket, arm, jawA, jawB, trail, orbit, label, shadow, mats, leanK: T.lean, swK: T.swK, trailType: '', orbitKey: '', dispProg: null, dispD: 0, dispH: 0, dispPsi: 0, spinAng: 0, upS: new THREE.Vector3(0, 1, 0) };
 }
@@ -4555,7 +4666,7 @@ else showScreen('title');
 })();
 requestAnimationFrame(loop);
 
-window.__T = { ASSET_STATE, loadModel: k => loadModel(k), BMODELS, perfSample: d => perfSample(d), PERF, renderOne: (c) => renderOne(c, 1 / 60), buildKartMesh: (c, n, t) => buildKartMesh(c, n, t), setCourse: (c, t) => setCourse(c, t), POST, GLOW, addSlot: o => addSlot(o), frame(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) frameStep(step, performance.now()); }, get tvSlots() { return tvSlots; }, get PADC() { return PADC; }, tvStart: () => tvStart(), pauseAct: a => pauseAct(a), menuPoll: () => menuPoll(), G, Track, kartMeshes, camera, scene, renderer, tick, renderFrame, updateHUD, hostStart, IN, World, Net, showScreen, makeSnap, FEAT, run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) { tick(1 / fps); if (i > sec * fps - 40 && i % 2) renderFrame(2 / fps, performance.now() / 1000); } renderFrame(1 / 60, performance.now() / 1000); updateHUD(1); } };
+window.__T = { GRADE_M, LUT, FXS, PUFFS, puff: (...a) => puff(...a), loadTex: (f, s) => loadTex(f, s), ASSET_STATE, loadModel: k => loadModel(k), BMODELS, perfSample: d => perfSample(d), PERF, renderOne: (c) => renderOne(c, 1 / 60), buildKartMesh: (c, n, t) => buildKartMesh(c, n, t), setCourse: (c, t) => setCourse(c, t), POST, GLOW, addSlot: o => addSlot(o), frame(sec, step = 1 / 30) { for (let t = 0; t < sec; t += step) frameStep(step, performance.now()); }, get tvSlots() { return tvSlots; }, get PADC() { return PADC; }, tvStart: () => tvStart(), pauseAct: a => pauseAct(a), menuPoll: () => menuPoll(), G, Track, kartMeshes, camera, scene, renderer, tick, renderFrame, updateHUD, hostStart, IN, World, Net, showScreen, makeSnap, FEAT, run(sec, fps = 60) { for (let i = 0; i < sec * fps; i++) { tick(1 / fps); if (i > sec * fps - 40 && i % 2) renderFrame(2 / fps, performance.now() / 1000); } renderFrame(1 / 60, performance.now() / 1000); updateHUD(1); } };
 
 // ================= プレイヤー（1画面に最大4人） =================
 G.players = []; G.paused = false; G.pauseBy = null; G.menu = null; G.board = null; G.menuLock = 0;

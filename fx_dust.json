@@ -1,0 +1,15 @@
+{
+  "image": "fx_dust.png",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "columns": 4,
+  "rows": 4,
+  "frameCount": 16,
+  "fps": 20,
+  "loop": true,
+  "order": "row-major-top-left",
+  "premultipliedAlpha": false,
+  "blend": "normal",
+  "colorSpace": "sRGB",
+  "generateMipmaps": false
+}

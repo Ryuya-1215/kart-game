@@ -1,0 +1,15 @@
+{
+  "image": "fx_drift_orange.png",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "columns": 4,
+  "rows": 4,
+  "frameCount": 16,
+  "fps": 32,
+  "loop": true,
+  "order": "row-major-top-left",
+  "premultipliedAlpha": false,
+  "blend": "additive",
+  "colorSpace": "sRGB",
+  "generateMipmaps": false
+}
